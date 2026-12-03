@@ -157,9 +157,9 @@
     
     <p class="pb-label">Jumlah Frame</p>
     <div class="pb-count" id="pbCount">
-      <button type="button" data-n="1">1</button>
+      <button type="button" data-n="1" class="on">1</button>
       <button type="button" data-n="3">3</button>
-      <button type="button" data-n="4" class="on">4</button>
+      <button type="button" data-n="4">4</button>
       <button type="button" data-n="5">5</button>
       <button type="button" data-n="6">6</button>
     </div>
@@ -173,7 +173,6 @@
       <button type="button" data-m="kamera" class="on">Kamera Live</button>
     </div>
     <div class="pb-slots" id="pbSlots"></div>
-    <button type="button" id="pbFillAll" class="btn-outline pb-fillall" style="width:100%; margin-top:15px;">Isi Semua dari Galeri</button>
 
     <input type="file" id="pbPick" accept="image/*" hidden>
     <input type="file" id="pbPickMulti" accept="image/*" multiple hidden>
@@ -203,7 +202,15 @@
       </select>
 
       <label>Pilih Foto (Maks 5MB)</label>
-      <input type="file" id="upFile" accept="image/*" required>
+      <input type="file" id="upFile" accept="image/*">
+
+      <div id="upPhotoboothPreview" style="display:none; align-items:center; gap:12px; padding:12px; border:1px solid #e6dcc8; border-radius:8px; background:var(--bg-cream); margin-bottom:18px;">
+        <img id="upPhotoboothThumb" alt="Foto photobooth" style="width:64px; height:64px; object-fit:cover; border-radius:6px; border:1px solid #ddd;">
+        <div style="font-size:0.8rem; color:var(--text-muted); line-height:1.5;">
+          <b style="display:block; color:var(--gold-dark);">Foto photobooth siap</b>
+          <span id="upPhotoboothVoice">Tanpa pesan suara.</span>
+        </div>
+      </div>
 
       <label>Pesan Suara (Opsional)</label>
       <div class="pb-voice">
@@ -255,7 +262,7 @@
     <div id="pbShootArea"></div>
     <div id="pbVoiceArea" hidden></div>
     <p class="pb-auto-status" id="pbAutoStatus"></p>
-    <p class="pb-hint" id="pbSubmitHint" style="text-align:center; margin:6px 0 0;">Nama & kategori mengikuti bagian Ikuti Doorprize di bawah.</p>
+    <p class="pb-hint" id="pbSubmitHint" style="text-align:center; margin:6px 0 0;">Setelah submit, foto & suara masuk ke form Ikuti Doorprize.</p>
     <button type="button" class="pb-flow-btn" id="pbSubmit" hidden>Submit & Ikut Doorprize</button>
   </div>
 </div>
@@ -299,7 +306,7 @@
   const photoCanvas = document.getElementById("photoCanvas");
   const pctx = photoCanvas.getContext("2d");
 
-  const PB = { count: 4, style: "minimal", slots: [] };
+  const PB = { count: 1, style: "minimal", slots: [] };
   let pbPending = -1;
   let pbMode = "kamera";
 
@@ -822,11 +829,6 @@
     if (pbPending >= 0) pbLoadFile(e.target.files[0], pbPending);
   });
 
-  document.getElementById("pbFillAll").addEventListener("click", () => {
-    document.getElementById("pbPickMulti").value = "";
-    document.getElementById("pbPickMulti").click();
-  });
-
   document.getElementById("pbPickMulti").addEventListener("change", (e) => {
     const files = Array.from(e.target.files).filter(f => f.type.startsWith("image/"));
     let idx = PB.slots.findIndex(s => !s);
@@ -965,8 +967,12 @@
     const msg = document.getElementById("upMsg");
     const nama = document.getElementById("upNama").value.trim();
     const kategori = document.getElementById("upKategori").value;
-    const file = document.getElementById("upFile").files[0];
+    const fileInput = document.getElementById("upFile");
+    const file = (fileInput.files && fileInput.files[0]) || window.PBUploadFile || null;
 
+    if (!file) {
+      msg.style.color = "red"; msg.textContent = "Pilih foto terlebih dahulu."; return;
+    }
     if (file.size > 5 * 1024 * 1024) {
       msg.style.color = "red"; msg.textContent = "Ukuran foto maksimal 5MB!"; return;
     }
@@ -1029,6 +1035,9 @@
         : "Berhasil! Foto kamu sudah masuk galeri." + audioNote;
       upForm.reset();
       if (window.PBVoice) window.PBVoice.reset();
+      window.PBUploadFile = null;
+      const pbPreview = document.getElementById("upPhotoboothPreview");
+      if (pbPreview) pbPreview.style.display = "none";
       loadGallery(); 
     } catch (err) {
       console.error(err);
@@ -1389,14 +1398,13 @@
     const mode = document.getElementById("pbMode");
     const fotoLabel = mode ? mode.previousElementSibling : null;
     const slots = document.getElementById("pbSlots");
-    const fillAll = document.getElementById("pbFillAll");
     const pick = document.getElementById("pbPick");
     const pickMulti = document.getElementById("pbPickMulti");
     const canvasEl = document.getElementById("photoCanvas");
     const actions = document.getElementById("pbActions");
     const cameraNote = document.getElementById("pbCameraNote");
 
-    [countLabel, countBox, fotoLabel, mode, cameraNote, slots, fillAll, pick, pickMulti, canvasEl, actions].forEach(function (el) {
+    [countLabel, countBox, fotoLabel, mode, cameraNote, slots, pick, pickMulti, canvasEl, actions].forEach(function (el) {
       if (el) shootArea.appendChild(el);
     });
 
@@ -1419,11 +1427,23 @@
     }
 
     function openFlow() {
+      if (flow.classList.contains("active")) return;
       flow.classList.add("active");
       document.body.style.overflow = "hidden";
       if (statusEl && !allFilled()) {
         setStatus("Lengkapi semua slot foto. Setelah penuh, rekam suara (opsional) lalu submit.", "");
       }
+      setTimeout(function () {
+        if (!flow.classList.contains("active")) return;
+        const liveModal = document.getElementById("pbLive");
+        if (liveModal && liveModal.classList.contains("active")) return;
+        const camBtn = document.querySelector('#pbMode button[data-m="kamera"]');
+        if (camBtn) camBtn.click();
+        const slotBtns = document.querySelectorAll("#pbSlots .pb-slot");
+        for (let i = 0; i < slotBtns.length; i++) {
+          if (!PB.slots[i]) { slotBtns[i].click(); return; }
+        }
+      }, 200);
     }
 
     function closeFlow() {
@@ -1442,27 +1462,7 @@
       });
     }
 
-    let uploadBusy = false, uploadedRowId = null, audioColumnOk = false;
-
-    function nameValue() {
-      const el = document.getElementById("upNama");
-      return (el && el.value.trim()) ? el.value.trim() : "Tamu";
-    }
-
-    function categoryValue() {
-      const el = document.getElementById("upKategori");
-      return (el && el.value) ? el.value : "momen_seru";
-    }
-
-    async function writeRow(payload) {
-      if (uploadedRowId) {
-        const { error } = await supabaseClient.from("gallery").update(payload).eq("id", uploadedRowId);
-        return { error: error };
-      }
-      const { data, error } = await supabaseClient.from("gallery").insert(payload).select("id").single();
-      if (!error && data) uploadedRowId = data.id;
-      return { error: error };
-    }
+    let submitBusy = false;
 
     function canvasBlob() {
       return new Promise(function (resolve, reject) {
@@ -1476,63 +1476,69 @@
       if (submitBtn) submitBtn.hidden = !full;
     }
 
-    async function uploadFrame() {
-      if (uploadBusy) return;
+    async function submitToUploadForm() {
+      if (submitBusy) return;
       if (!allFilled()) {
         setStatus("Lengkapi semua slot foto dulu.", "err");
         return;
       }
-      uploadBusy = true;
+      submitBusy = true;
       if (submitBtn) submitBtn.disabled = true;
-      setStatus("Mengunggah hasil frame ke Doorprize...", "");
+      setStatus("Menyiapkan foto & suara untuk form Ikuti Doorprize...", "");
       try {
         const blob = await canvasBlob();
-        const imgName = "frame_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8) + ".png";
-        const upImg = await supabaseClient.storage.from("doorprize").upload(imgName, blob, { contentType: "image/png" });
-        if (upImg.error) throw upImg.error;
-        const { data: pub } = supabaseClient.storage.from("doorprize").getPublicUrl(imgName);
+        const file = new File([blob], "photobooth_" + Date.now() + ".png", { type: "image/png" });
+        window.PBUploadFile = file;
 
-        let audioUrl = null;
-        let audioNote = "";
-        const voiceBlob = window.PBVoice ? window.PBVoice.getBlob() : null;
-        if (voiceBlob) {
-          const ext = window.PBVoice.getExt();
-          const aName = "voice_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8) + "." + ext;
-          const upAudio = await supabaseClient.storage.from("doorprize").upload(aName, voiceBlob, { contentType: voiceBlob.type || "audio/webm" });
-          if (upAudio.error) {
-            audioNote = " Pesan suara gagal diunggah.";
-          } else {
-            const { data: apub } = supabaseClient.storage.from("doorprize").getPublicUrl(aName);
-            audioUrl = apub.publicUrl;
+        const upFile = document.getElementById("upFile");
+        if (upFile) {
+          try {
+            const dt = new DataTransfer();
+            dt.items.add(file);
+            upFile.files = dt.files;
+          } catch (e) {}
+        }
+
+        const thumb = document.getElementById("upPhotoboothThumb");
+        if (thumb) thumb.src = photoCanvas.toDataURL("image/png");
+        const voiceInfo = document.getElementById("upPhotoboothVoice");
+        if (voiceInfo) {
+          const hasVoice = window.PBVoice && window.PBVoice.getBlob();
+          voiceInfo.textContent = hasVoice ? "Pesan suara terlampir." : "Tanpa pesan suara.";
+        }
+        const previewBox = document.getElementById("upPhotoboothPreview");
+        if (previewBox) previewBox.style.display = "flex";
+
+        setStatus("Foto & suara siap. Lengkapi form Ikuti Doorprize lalu klik Upload & Ikut Doorprize.", "ok");
+        setTimeout(function () {
+          closeFlow();
+          const upNama = document.getElementById("upNama");
+          if (upNama) {
+            upNama.scrollIntoView({ behavior: "smooth", block: "center" });
+            setTimeout(function () { upNama.focus({ preventScroll: true }); }, 500);
           }
-        }
-
-        const payload = { nama: nameValue(), kategori: categoryValue(), image_url: pub.publicUrl };
-        if (audioUrl || audioColumnOk) payload.audio_url = audioUrl || null;
-        let { error: dbError } = await writeRow(payload);
-        if (dbError && audioUrl) {
-          const retry = await writeRow({
-            nama: nameValue(), kategori: categoryValue(), image_url: pub.publicUrl
-          });
-          dbError = retry.error;
-          if (!dbError) audioNote = " Pesan suara tidak tersimpan (kolom audio_url belum ada).";
-          audioUrl = null;
-        }
-        if (dbError) throw dbError;
-        if (audioUrl) audioColumnOk = true;
-
-        setStatus("Berhasil! Foto sudah masuk section Ikuti Doorprize." + (audioUrl ? " Pesan suara ikut tersimpan." : audioNote), "ok");
-        if (typeof loadGallery === "function") loadGallery();
+        }, 700);
       } catch (err) {
         console.error(err);
-        setStatus("Gagal upload: " + (err && err.message ? err.message : err), "err");
+        setStatus("Gagal menyiapkan foto: " + (err && err.message ? err.message : err), "err");
       } finally {
-        uploadBusy = false;
+        submitBusy = false;
         if (submitBtn) submitBtn.disabled = false;
       }
     }
 
-    if (submitBtn) submitBtn.addEventListener("click", uploadFrame);
+    if (submitBtn) submitBtn.addEventListener("click", submitToUploadForm);
+
+    const upFileEl = document.getElementById("upFile");
+    if (upFileEl) {
+      upFileEl.addEventListener("change", function () {
+        if (this.files && this.files.length) {
+          window.PBUploadFile = null;
+          const previewBox = document.getElementById("upPhotoboothPreview");
+          if (previewBox) previewBox.style.display = "none";
+        }
+      });
+    }
 
     setInterval(syncUi, 500);
     syncUi();
