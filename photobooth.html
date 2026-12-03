@@ -98,6 +98,14 @@
   .pb-live-shot:hover { background: var(--gold-mid); }
   .pb-live-msg { margin: 0; min-height: 1em; font-size: 0.75rem; color: #d9534f; text-align: center; font-family: var(--font-sans); }
 
+  /* ===== LIVE CAMERA DI DALAM POPUP ===== */
+  #pbFlow .pb-live { position: static; inset: auto; z-index: auto; display: none; padding: 0; background: transparent; }
+  #pbFlow .pb-live.active { display: block; }
+  #pbFlow .pb-live-card { max-width: 100%; max-height: none; background: transparent; border-radius: 0; padding: 0; box-shadow: none; overflow: visible; gap: 8px; }
+  #pbFlow .pb-live-head { display: none; }
+  #pbFlow .pb-live-canvas { max-height: 52vh; }
+  #pbGalleryBtn { width: 100%; margin-top: 10px; }
+
   /* ===== VOICE RECORDER ===== */
   .pb-voice { border: 1px dashed #d8cdb8; border-radius: 8px; padding: 14px; margin: 4px 0 18px; background: var(--bg-cream); }
   .pb-voice-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
@@ -177,7 +185,7 @@
     <input type="file" id="pbPick" accept="image/*" hidden>
     <input type="file" id="pbPickMulti" accept="image/*" multiple hidden>
 
-    <canvas id="photoCanvas" width="600" height="800" style="margin-top:20px;"></canvas>
+    <canvas id="photoCanvas" width="600" height="800" style="margin-top:20px; display:none;"></canvas>
     <div class="photo-actions" id="pbActions" style="display:none;">
       <button id="downloadBtn" class="btn-primary">Download</button>
       <button id="shareBtn" class="btn-outline">Share</button>
@@ -260,6 +268,7 @@
     </div>
 
     <div id="pbShootArea"></div>
+    <button type="button" id="pbGalleryBtn" class="pb-back-btn">Ambil dari Galeri HP</button>
     <div id="pbVoiceArea" hidden></div>
     <p class="pb-auto-status" id="pbAutoStatus"></p>
     <p class="pb-hint" id="pbSubmitHint" style="text-align:center; margin:6px 0 0;">Setelah submit, foto & suara masuk ke form Ikuti Doorprize.</p>
@@ -689,8 +698,8 @@
     });
     st.fg(pctx, L.W, L.H, hdrY, ftrY);
 
-    const ada = PB.slots.some(s => s);
-    document.getElementById("pbActions").style.display = ada ? "flex" : "none";
+    const full = PB.slots.length === PB.count && PB.slots.every(s => s);
+    document.getElementById("pbActions").style.display = full ? "flex" : "none";
   }
 
   function pbRenderPreview(st, mini, mw, mh) {
@@ -789,7 +798,11 @@
   }
 
   document.querySelectorAll("#pbCount button").forEach(b =>
-    b.addEventListener("click", () => pbSetCount(parseInt(b.dataset.n))));
+    b.addEventListener("click", () => {
+      pbSetCount(parseInt(b.dataset.n));
+      if (window.PBSyncUi) window.PBSyncUi();
+      if (window.PBLiveForEmpty) setTimeout(window.PBLiveForEmpty, 60);
+    }));
 
   document.querySelectorAll("#pbMode button").forEach(b =>
     b.addEventListener("click", () => {
@@ -807,18 +820,9 @@
         PB.slots[index] = { img, url: ev.target.result };
         pbBuildSlots();
         pbRender();
-        const next = PB.slots.findIndex((s, i) => i > index && !s);
-        const firstEmpty = PB.slots.findIndex(s => !s);
-        const lanjut = next !== -1 ? next : firstEmpty;
-        if (lanjut !== -1) {
-          pbPending = lanjut;
-          setTimeout(() => {
-            const pick = document.getElementById("pbPick");
-            if (pbMode === "kamera") pick.setAttribute("capture", "environment");
-            else pick.removeAttribute("capture");
-            pick.click();
-          }, 250);
-        }
+        pbPending = -1;
+        if (window.PBSyncUi) window.PBSyncUi();
+        if (window.PBLiveForEmpty) setTimeout(function () { window.PBLiveForEmpty(false, true); }, 50);
       };
       img.src = ev.target.result;
     };
@@ -828,6 +832,16 @@
   document.getElementById("pbPick").addEventListener("change", (e) => {
     if (pbPending >= 0) pbLoadFile(e.target.files[0], pbPending);
   });
+
+  window.PBOpenGallery = function () {
+    const idx = PB.slots.findIndex(s => !s);
+    if (idx === -1) return;
+    pbPending = idx;
+    const pick = document.getElementById("pbPick");
+    pick.value = "";
+    pick.removeAttribute("capture");
+    pick.click();
+  };
 
   document.getElementById("pbPickMulti").addEventListener("change", (e) => {
     const files = Array.from(e.target.files).filter(f => f.type.startsWith("image/"));
@@ -1179,7 +1193,7 @@
           }
         };
       } catch (err) {
-        liveMsg.textContent = "Tidak bisa mengakses kamera: " + (err && err.message ? err.message : err) + ". Gunakan mode Galeri.";
+        liveMsg.textContent = "Tidak bisa mengakses kamera: " + (err && err.message ? err.message : err) + ". Gunakan tombol Ambil dari Galeri HP.";
       }
     }
 
@@ -1207,15 +1221,30 @@
         PB.slots[target] = { img: img, url: url };
         pbBuildSlots();
         pbRender();
+        if (window.PBSyncUi) window.PBSyncUi();
         const idx = target;
         stopLive();
         const next = PB.slots.findIndex(function (s, i) { return i > idx && !s; });
         const first = PB.slots.findIndex(function (s) { return !s; });
         const lanjut = next !== -1 ? next : first;
-        if (lanjut !== -1) setTimeout(function () { openLive(lanjut, true); }, 320);
+        if (lanjut !== -1) setTimeout(function () {
+          if (window.PBLiveForEmpty) window.PBLiveForEmpty();
+          else openLive(lanjut, true);
+        }, 320);
       };
       img.src = url;
     }
+
+    window.PBStopLive = stopLive;
+    window.PBLiveForEmpty = function (resetFacing, forceRestart) {
+      const flowEl = document.getElementById("pbFlow");
+      if (flowEl && !flowEl.classList.contains("active")) return;
+      if (resetFacing) facing = "user";
+      const next = PB.slots.findIndex(function (s) { return !s; });
+      if (next === -1) { stopLive(); return; }
+      if (active && !forceRestart) { target = next; return; }
+      openLive(next, true);
+    };
 
     btnClose.addEventListener("click", stopLive);
     btnFlip.addEventListener("click", function () {
@@ -1392,20 +1421,29 @@
     const submitBtn = document.getElementById("pbSubmit");
     const styleGrid = document.getElementById("pbStyles");
 
-    // Pindahkan pengatur jumlah frame, area foto, dan hasil ke popup.
+    // Pindahkan pengatur jumlah frame, kamera live, dan hasil akhir ke popup.
     const countBox = document.getElementById("pbCount");
     const countLabel = countBox ? countBox.previousElementSibling : null;
+    const liveEl = document.getElementById("pbLive");
+    const canvasEl = document.getElementById("photoCanvas");
+    const actions = document.getElementById("pbActions");
+    const galleryBtn = document.getElementById("pbGalleryBtn");
+
+    [countLabel, countBox].forEach(function (el) {
+      if (el) shootArea.appendChild(el);
+    });
+    if (liveEl) shootArea.appendChild(liveEl);
+    [canvasEl, actions].forEach(function (el) {
+      if (el) shootArea.appendChild(el);
+    });
+
+    // Sembunyikan UI lama "ketuk foto" (mode + slot) yang tidak dipakai lagi.
     const mode = document.getElementById("pbMode");
     const fotoLabel = mode ? mode.previousElementSibling : null;
     const slots = document.getElementById("pbSlots");
-    const pick = document.getElementById("pbPick");
-    const pickMulti = document.getElementById("pbPickMulti");
-    const canvasEl = document.getElementById("photoCanvas");
-    const actions = document.getElementById("pbActions");
     const cameraNote = document.getElementById("pbCameraNote");
-
-    [countLabel, countBox, fotoLabel, mode, cameraNote, slots, pick, pickMulti, canvasEl, actions].forEach(function (el) {
-      if (el) shootArea.appendChild(el);
+    [fotoLabel, mode, cameraNote, slots].forEach(function (el) {
+      if (el) el.style.display = "none";
     });
 
     // Pindahkan perekam suara ke popup (disembunyikan sampai semua foto penuh).
@@ -1426,32 +1464,37 @@
       return PB && PB.slots && PB.slots.length === PB.count && PB.slots.every(function (s) { return !!s; });
     }
 
+    let lastFull = null;
+
     function openFlow() {
       if (flow.classList.contains("active")) return;
       flow.classList.add("active");
       document.body.style.overflow = "hidden";
-      if (statusEl && !allFilled()) {
-        setStatus("Lengkapi semua slot foto. Setelah penuh, rekam suara (opsional) lalu submit.", "");
+      const full = allFilled();
+      lastFull = full;
+      if (statusEl) {
+        setStatus(full
+          ? "Foto sudah lengkap. Rekam suara (opsional) lalu submit."
+          : "Kamera siap. Ambil foto sesuai jumlah frame, lalu rekam suara (opsional).", "");
       }
-      setTimeout(function () {
-        if (!flow.classList.contains("active")) return;
-        const liveModal = document.getElementById("pbLive");
-        if (liveModal && liveModal.classList.contains("active")) return;
-        const camBtn = document.querySelector('#pbMode button[data-m="kamera"]');
-        if (camBtn) camBtn.click();
-        const slotBtns = document.querySelectorAll("#pbSlots .pb-slot");
-        for (let i = 0; i < slotBtns.length; i++) {
-          if (!PB.slots[i]) { slotBtns[i].click(); return; }
-        }
-      }, 200);
+      if (canvasEl) canvasEl.style.display = full ? "block" : "none";
+      if (galleryBtn) galleryBtn.style.display = full ? "none" : "block";
+      if (!full && window.PBLiveForEmpty) window.PBLiveForEmpty(true);
     }
 
     function closeFlow() {
       flow.classList.remove("active");
       document.body.style.overflow = "";
+      if (window.PBStopLive) window.PBStopLive();
     }
 
     if (closeBtn) closeBtn.addEventListener("click", closeFlow);
+
+    if (galleryBtn) {
+      galleryBtn.addEventListener("click", function () {
+        if (window.PBOpenGallery) window.PBOpenGallery();
+      });
+    }
 
     if (styleGrid) {
       // Klik model frame di halaman -> buka popup dengan frame tersebut.
@@ -1474,12 +1517,23 @@
       const full = allFilled();
       if (voiceArea) voiceArea.hidden = !full;
       if (submitBtn) submitBtn.hidden = !full;
+      if (galleryBtn) galleryBtn.style.display = full ? "none" : "block";
+      if (canvasEl) canvasEl.style.display = full ? "block" : "none";
+      if (!flow.classList.contains("active")) return;
+      if (full !== lastFull) {
+        lastFull = full;
+        if (full) {
+          if (window.PBStopLive) window.PBStopLive();
+        } else if (window.PBLiveForEmpty) {
+          window.PBLiveForEmpty();
+        }
+      }
     }
 
     async function submitToUploadForm() {
       if (submitBusy) return;
       if (!allFilled()) {
-        setStatus("Lengkapi semua slot foto dulu.", "err");
+        setStatus("Lengkapi semua foto dulu.", "err");
         return;
       }
       submitBusy = true;
@@ -1540,6 +1594,7 @@
       });
     }
 
+    window.PBSyncUi = syncUi;
     setInterval(syncUi, 500);
     syncUi();
   })();
