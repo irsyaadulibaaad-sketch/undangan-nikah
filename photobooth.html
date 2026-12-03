@@ -147,7 +147,6 @@
 <div class="page-header">
   <h1 class="page-title">Photobooth & Doorprize</h1>
   <p class="page-sub">Abadikan momen seru Anda dan menangkan doorprize eksklusif!</p>
-  <button type="button" id="pbOpenFlow" class="pb-flow-btn" style="max-width:300px; margin-top:0; display:none;">Buka Photobooth</button>
 </div>
 
 <div class="container-pb">
@@ -245,35 +244,19 @@
   </div>
 </div>
 
-<!-- FLOW PHOTOBOOTH (SATU POPUP) -->
+<!-- POPUP PHOTOBOOTH -->
 <div class="pb-flow" id="pbFlow">
   <div class="pb-flow-card">
     <div class="pb-flow-head">
-      <h2 id="pbFlowTitle">Pilih Frame</h2>
+      <h2 id="pbFlowTitle">Photobooth</h2>
       <button type="button" class="pb-flow-close" id="pbFlowClose" aria-label="Tutup">&times;</button>
     </div>
 
-    <div id="pbStepFrame">
-      <p class="pb-step-sub">Langkah 1 dari 2 — pilih gaya frame, lalu masukkan nama tamu. Setelah itu lanjut ke kamera live.</p>
-      <div id="pbFrameArea"></div>
-      <div class="pb-name-field">
-        <label>Nama Tamu (Wajib)</label>
-        <input type="text" id="pbGuestName" maxlength="60" placeholder="Nama sesuai undangan" autocomplete="name">
-      </div>
-      <p class="pb-flow-msg" id="pbFrameMsg"></p>
-      <button type="button" class="pb-flow-btn" id="pbFrameNext">Lanjut ke Kamera</button>
-    </div>
-
-    <div id="pbStepShoot" hidden>
-      <div class="pb-shoot-top">
-        <button type="button" class="pb-back-btn" id="pbBackFrame">Ganti Frame / Nama</button>
-        <span class="pb-shoot-name" id="pbShootName"></span>
-      </div>
-      <div id="pbShootArea"></div>
-      <div id="pbVoiceArea"></div>
-      <p class="pb-auto-status" id="pbAutoStatus"></p>
-      <button type="button" class="pb-reupload" id="pbReupload" hidden>Upload Ulang ke Doorprize</button>
-    </div>
+    <div id="pbShootArea"></div>
+    <div id="pbVoiceArea" hidden></div>
+    <p class="pb-auto-status" id="pbAutoStatus"></p>
+    <p class="pb-hint" id="pbSubmitHint" style="text-align:center; margin:6px 0 0;">Nama & kategori mengikuti bagian Ikuti Doorprize di bawah.</p>
+    <button type="button" class="pb-flow-btn" id="pbSubmit" hidden>Submit & Ikut Doorprize</button>
   </div>
 </div>
 
@@ -1387,41 +1370,37 @@
   })();
 
   // ============================================================
-  // FLOW SATU POPUP: PILIH FRAME -> KAMERA -> AUTO UPLOAD DOORPRIZE
+  // POPUP PHOTOBOOTH: PILIH MODEL FRAME DI HALAMAN -> SUBMIT
   // ============================================================
   (function () {
     const flow = document.getElementById("pbFlow");
     if (!flow) return;
 
-    const stepFrame = document.getElementById("pbStepFrame");
-    const stepShoot = document.getElementById("pbStepShoot");
-    const flowTitle = document.getElementById("pbFlowTitle");
-    const openBtn = document.getElementById("pbOpenFlow");
     const closeBtn = document.getElementById("pbFlowClose");
-    const frameArea = document.getElementById("pbFrameArea");
-    const guestName = document.getElementById("pbGuestName");
-    const frameMsg = document.getElementById("pbFrameMsg");
-    const frameNext = document.getElementById("pbFrameNext");
-    const backBtn = document.getElementById("pbBackFrame");
-    const shootName = document.getElementById("pbShootName");
     const shootArea = document.getElementById("pbShootArea");
     const voiceArea = document.getElementById("pbVoiceArea");
     const statusEl = document.getElementById("pbAutoStatus");
-    const reuploadBtn = document.getElementById("pbReupload");
-    const pbCard = document.getElementById("pbCard");
+    const submitBtn = document.getElementById("pbSubmit");
     const styleGrid = document.getElementById("pbStyles");
 
-    // Pindahkan pemilih frame ke langkah 1
-    if (styleGrid) {
-      const styleLabel = styleGrid.previousElementSibling;
-      if (styleLabel) frameArea.appendChild(styleLabel);
-      frameArea.appendChild(styleGrid);
-    }
+    // Pindahkan pengatur jumlah frame, area foto, dan hasil ke popup.
+    const countBox = document.getElementById("pbCount");
+    const countLabel = countBox ? countBox.previousElementSibling : null;
+    const mode = document.getElementById("pbMode");
+    const fotoLabel = mode ? mode.previousElementSibling : null;
+    const slots = document.getElementById("pbSlots");
+    const fillAll = document.getElementById("pbFillAll");
+    const pick = document.getElementById("pbPick");
+    const pickMulti = document.getElementById("pbPickMulti");
+    const canvasEl = document.getElementById("photoCanvas");
+    const actions = document.getElementById("pbActions");
+    const cameraNote = document.getElementById("pbCameraNote");
 
-    // Pindahkan kartu photobooth ke langkah 2
-    if (pbCard) shootArea.appendChild(pbCard);
+    [countLabel, countBox, fotoLabel, mode, cameraNote, slots, fillAll, pick, pickMulti, canvasEl, actions].forEach(function (el) {
+      if (el) shootArea.appendChild(el);
+    });
 
-    // Pindahkan perekam suara ke langkah 2
+    // Pindahkan perekam suara ke popup (disembunyikan sampai semua foto penuh).
     const voiceBlock = document.querySelector(".pb-voice");
     if (voiceBlock) {
       const voiceLabel = voiceBlock.previousElementSibling;
@@ -1429,86 +1408,50 @@
       voiceArea.appendChild(voiceBlock);
     }
 
-    function nameValue() { return guestName ? guestName.value.trim() : ""; }
-
     function setStatus(text, type) {
       if (!statusEl) return;
       statusEl.textContent = text || "";
       statusEl.className = "pb-auto-status" + (type ? " " + type : "");
     }
 
-    function showStep(shoot) {
-      if (!stepFrame || !stepShoot) return;
-      stepFrame.hidden = !!shoot;
-      stepShoot.hidden = !shoot;
-      if (flowTitle) flowTitle.textContent = shoot ? "Photobooth" : "Pilih Frame";
-      if (shoot) {
-        if (shootName) shootName.textContent = nameValue() ? "Nama: " + nameValue() : "";
-        if (statusEl && !statusEl.textContent) {
-          setStatus("Lengkapi semua slot foto. Setelah penuh, hasil frame otomatis masuk Doorprize.", "");
-        }
-      } else if (guestName) {
-        setTimeout(function () { guestName.focus(); }, 40);
-      }
+    function allFilled() {
+      return PB && PB.slots && PB.slots.length === PB.count && PB.slots.every(function (s) { return !!s; });
     }
 
     function openFlow() {
       flow.classList.add("active");
       document.body.style.overflow = "hidden";
-      if (openBtn) openBtn.style.display = "none";
+      if (statusEl && !allFilled()) {
+        setStatus("Lengkapi semua slot foto. Setelah penuh, rekam suara (opsional) lalu submit.", "");
+      }
     }
 
     function closeFlow() {
       flow.classList.remove("active");
       document.body.style.overflow = "";
-      if (openBtn) openBtn.style.display = "block";
     }
 
-    if (openBtn) openBtn.addEventListener("click", openFlow);
     if (closeBtn) closeBtn.addEventListener("click", closeFlow);
 
-    if (frameNext) {
-      frameNext.addEventListener("click", function () {
-        if (!nameValue()) {
-          frameMsg.textContent = "Nama wajib diisi agar foto bisa ikut doorprize.";
-          guestName.focus();
-          return;
-        }
-        frameMsg.textContent = "";
-        showStep(true);
+    if (styleGrid) {
+      // Klik model frame di halaman -> buka popup dengan frame tersebut.
+      styleGrid.addEventListener("click", function (e) {
+        const btn = e.target.closest ? e.target.closest(".pb-style") : null;
+        if (!btn) return;
+        setTimeout(openFlow, 0);
       });
     }
 
-    if (guestName) {
-      guestName.addEventListener("keydown", function (e) {
-        if (e.key === "Enter") { e.preventDefault(); if (frameNext) frameNext.click(); }
-      });
-    }
+    let uploadBusy = false, uploadedRowId = null, audioColumnOk = false;
 
-    if (backBtn) backBtn.addEventListener("click", function () { showStep(false); });
-
-    let autoBusy = false, autoUploaded = false, lastAutoSig = "", lastBase = null;
-    let uploadedRowId = null, uploadedFrameSig = "", uploadedVoiceSig = "", audioColumnOk = false;
-
-    function allFilled() {
-      return PB && PB.slots && PB.slots.length === PB.count && PB.slots.every(function (s) { return !!s; });
-    }
-
-    function currentSig() {
-      const slots = PB.slots.map(function (s) {
-        return s ? (s.url ? s.url.slice(-24) : "1") : "0";
-      }).join("|");
-      return PB.count + "|" + PB.style + "|" + slots + "|" + nameValue();
+    function nameValue() {
+      const el = document.getElementById("upNama");
+      return (el && el.value.trim()) ? el.value.trim() : "Tamu";
     }
 
     function categoryValue() {
       const el = document.getElementById("upKategori");
       return (el && el.value) ? el.value : "momen_seru";
-    }
-
-    function voiceSig() {
-      const b = window.PBVoice ? window.PBVoice.getBlob() : null;
-      return b ? (b.size + ":" + (b.type || "")) : "";
     }
 
     async function writeRow(payload) {
@@ -1527,22 +1470,20 @@
       });
     }
 
+    function syncUi() {
+      const full = allFilled();
+      if (voiceArea) voiceArea.hidden = !full;
+      if (submitBtn) submitBtn.hidden = !full;
+    }
+
     async function uploadFrame() {
-      if (autoBusy) return;
-      if (!nameValue()) {
-        setStatus("Isi nama tamu dulu.", "err");
-        showStep(false);
-        if (guestName) guestName.focus();
-        return;
-      }
+      if (uploadBusy) return;
       if (!allFilled()) {
         setStatus("Lengkapi semua slot foto dulu.", "err");
         return;
       }
-      const frameSigAtStart = currentSig();
-      const voiceSigAtStart = voiceSig();
-      autoBusy = true;
-      if (reuploadBtn) reuploadBtn.hidden = true;
+      uploadBusy = true;
+      if (submitBtn) submitBtn.disabled = true;
       setStatus("Mengunggah hasil frame ke Doorprize...", "");
       try {
         const blob = await canvasBlob();
@@ -1580,58 +1521,21 @@
         if (dbError) throw dbError;
         if (audioUrl) audioColumnOk = true;
 
-        autoUploaded = true;
-        uploadedFrameSig = frameSigAtStart;
-        uploadedVoiceSig = voiceSigAtStart;
-        if (reuploadBtn) reuploadBtn.hidden = false;
-        setStatus("Berhasil! Foto otomatis masuk Doorprize." + (audioUrl ? " Pesan suara ikut tersimpan." : audioNote), "ok");
+        setStatus("Berhasil! Foto sudah masuk section Ikuti Doorprize." + (audioUrl ? " Pesan suara ikut tersimpan." : audioNote), "ok");
         if (typeof loadGallery === "function") loadGallery();
       } catch (err) {
         console.error(err);
-        autoUploaded = false;
-        if (reuploadBtn) reuploadBtn.hidden = false;
-        setStatus("Gagal upload: " + (err && err.message ? err.message : err) + " Tekan Upload Ulang.", "err");
+        setStatus("Gagal upload: " + (err && err.message ? err.message : err), "err");
       } finally {
-        autoBusy = false;
+        uploadBusy = false;
+        if (submitBtn) submitBtn.disabled = false;
       }
     }
 
-    if (reuploadBtn) {
-      reuploadBtn.addEventListener("click", function () {
-        autoUploaded = false;
-        lastAutoSig = "";
-        uploadFrame();
-      });
-    }
+    if (submitBtn) submitBtn.addEventListener("click", uploadFrame);
 
-    setInterval(function () {
-      if (stepShoot.hidden) return;
-      const base = PB.count + "|" + PB.style;
-      if (base !== lastBase) {
-        lastBase = base;
-        autoUploaded = false;
-        lastAutoSig = "";
-      }
-      if (!allFilled()) {
-        autoUploaded = false;
-        lastAutoSig = "";
-        return;
-      }
-      const fSig = currentSig();
-      const vSig = voiceSig();
-      if (autoUploaded) {
-        if (fSig === uploadedFrameSig && vSig === uploadedVoiceSig) return;
-        autoUploaded = false;
-        lastAutoSig = "";
-      }
-      if (autoBusy) return;
-      const sig = fSig + "|" + vSig;
-      if (sig === lastAutoSig) return;
-      lastAutoSig = sig;
-      uploadFrame();
-    }, 800);
-
-    openFlow();
+    setInterval(syncUi, 500);
+    syncUi();
   })();
 </script>
 </body>
