@@ -80,6 +80,38 @@
 
   .btn-back { display: inline-block; margin-top: 40px; padding: 14px 30px; text-decoration: none; color: var(--gold-dark); border: 1px solid var(--gold-dark); border-radius: 6px; font-size: 0.8rem; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; transition: 0.3s; }
   .btn-back:hover { background: var(--gold-dark); color: #fff; }
+
+  /* ===== LIVE CAMERA PREVIEW ===== */
+  .pb-live { position: fixed; inset: 0; z-index: 100000; display: none; align-items: center; justify-content: center; padding: 12px; background: rgba(30,24,14,0.75); }
+  .pb-live.active { display: flex; }
+  .pb-live-card { width: 100%; max-width: 520px; max-height: 100%; background: #fff; border-radius: 14px; padding: 14px; box-shadow: 0 20px 60px rgba(0,0,0,0.35); display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+  .pb-live-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .pb-live-head h3 { font-family: var(--font-serif); color: var(--gold-dark); font-size: 1.3rem; margin: 0; }
+  .pb-live-close { background: none; border: none; color: var(--gold-dark); font-size: 26px; line-height: 1; cursor: pointer; padding: 0 4px; }
+  .pb-live-canvas { width: 100%; height: auto; max-height: 66vh; object-fit: contain; display: block; margin: 0 auto; border-radius: 8px; background: #000; }
+  .pb-live-actions { display: flex; gap: 10px; }
+  .pb-live-actions button { padding: 13px 16px; border-radius: 6px; border: none; cursor: pointer; font-family: var(--font-sans); font-size: 0.72rem; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; transition: 0.2s; }
+  .pb-live-actions button:disabled { opacity: 0.55; cursor: not-allowed; }
+  .pb-live-flip { background: var(--bg-cream); color: var(--gold-dark); border: 1px solid var(--gold-mid) !important; }
+  .pb-live-shot { flex: 1; background: var(--gold-dark); color: #fff; }
+  .pb-live-shot:hover { background: var(--gold-mid); }
+  .pb-live-msg { margin: 0; min-height: 1em; font-size: 0.75rem; color: #d9534f; text-align: center; font-family: var(--font-sans); }
+
+  /* ===== VOICE RECORDER ===== */
+  .pb-voice { border: 1px dashed #d8cdb8; border-radius: 8px; padding: 14px; margin: 4px 0 18px; background: var(--bg-cream); }
+  .pb-voice-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .pb-voice-timer { font-family: monospace; font-size: 1rem; color: var(--gold-dark); font-weight: 700; letter-spacing: 1px; }
+  .pb-rec-btn { padding: 10px 16px; border: none; border-radius: 6px; background: var(--gold-dark); color: #fff; font-family: var(--font-sans); font-size: 0.72rem; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; cursor: pointer; transition: 0.2s; }
+  .pb-rec-btn.rec { background: #d9534f; animation: pbPulse 1.1s infinite; }
+  @keyframes pbPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(217,83,79,0.45); } 50% { box-shadow: 0 0 0 8px rgba(217,83,79,0); } }
+  .pb-voice-hint { font-size: 0.72rem; color: var(--text-muted); margin: 8px 0 0; line-height: 1.5; }
+  .pb-voice audio { width: 100%; margin-top: 10px; }
+  .pb-voice-del { margin-top: 8px; padding: 8px 14px; border: 1px solid #d9534f; background: #fff; color: #d9534f; border-radius: 6px; font-family: var(--font-sans); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.5px; cursor: pointer; }
+  .pb-voice-msg { margin: 8px 0 0; min-height: 1em; font-size: 0.72rem; color: #d9534f; font-family: var(--font-sans); }
+
+  /* ===== BADGE PESAN SUARA DI GALERI ===== */
+  .badge-voice { position: absolute; top: 10px; left: 10px; background: rgba(20,17,9,0.72); color: #fff; padding: 4px 9px; border-radius: 20px; font-size: 0.58rem; font-weight: 600; letter-spacing: 0.5px; z-index: 2; }
+  #lightboxAudio { width: 100%; max-width: 420px; margin-top: 14px; display: none; }
 </style>
 </head>
 <body>
@@ -145,6 +177,18 @@
       <label>Pilih Foto (Maks 5MB)</label>
       <input type="file" id="upFile" accept="image/*" required>
 
+      <label>Pesan Suara (Opsional)</label>
+      <div class="pb-voice">
+        <div class="pb-voice-head">
+          <span class="pb-voice-timer" id="pbVoiceTimer">00:00</span>
+          <button type="button" class="pb-rec-btn" id="pbRecBtn">Mulai Rekam</button>
+        </div>
+        <p class="pb-voice-hint">Rekam doa atau pesan singkat maksimal 60 detik. Boleh dikosongkan jika tidak ingin mengirim suara.</p>
+        <audio id="pbVoicePreview" controls hidden></audio>
+        <button type="button" class="pb-voice-del" id="pbVoiceDelete" hidden>Hapus Rekaman</button>
+        <p class="pb-voice-msg" id="pbVoiceMsg"></p>
+      </div>
+
       <button type="submit" id="upBtn">Upload & Ikut Doorprize</button>
       <p id="upMsg" style="text-align:center; font-size:0.8rem; margin-top:15px; font-weight:600;"></p>
     </form>
@@ -172,11 +216,28 @@
   </div>
 </div>
 
+<!-- LIVE CAMERA MODAL -->
+<div class="pb-live" id="pbLive">
+  <div class="pb-live-card">
+    <div class="pb-live-head">
+      <h3>Kamera Live</h3>
+      <button type="button" class="pb-live-close" id="pbLiveClose" aria-label="Tutup">&times;</button>
+    </div>
+    <canvas id="pbLiveCanvas" class="pb-live-canvas"></canvas>
+    <div class="pb-live-actions">
+      <button type="button" class="pb-live-flip" id="pbLiveFlip">Ganti Kamera</button>
+      <button type="button" class="pb-live-shot" id="pbLiveShot">Ambil Foto</button>
+    </div>
+    <p class="pb-live-msg" id="pbLiveMsg"></p>
+  </div>
+</div>
+
 <!-- LIGHTBOX MODAL -->
 <div class="lightbox" id="lightbox">
   <button class="lightbox-close" onclick="closeLightbox()">&times;</button>
   <img src="" alt="Full Screen" class="lightbox-img" id="lightboxImg">
   <div class="lightbox-info" id="lightboxInfo"></div>
+  <audio id="lightboxAudio" controls preload="none"></audio>
 </div>
 
 <script src="supabase.js"></script>
@@ -767,13 +828,20 @@
   const track2 = document.getElementById("track2");
   const track3 = document.getElementById("track3");
 
-  window.openLightbox = function(url, nama, kategori) {
+  window.openLightbox = function(url, nama, kategori, audioUrl) {
     document.getElementById("lightboxImg").src = url;
     document.getElementById("lightboxInfo").innerHTML = `<b>${nama}</b><br><span style="font-size:0.8rem; opacity:0.8; text-transform:capitalize;">${kategori.replace(/_/g, ' ')}</span>`;
+    const au = document.getElementById("lightboxAudio");
+    if (au) {
+      if (audioUrl) { au.src = audioUrl; au.style.display = "block"; }
+      else { au.pause(); au.removeAttribute("src"); au.style.display = "none"; }
+    }
     document.getElementById("lightbox").classList.add("active");
   }
 
   window.closeLightbox = function() {
+    const au = document.getElementById("lightboxAudio");
+    if (au) au.pause();
     document.getElementById("lightbox").classList.remove("active");
   }
 
@@ -796,10 +864,15 @@
     // Fungsi bantu membuat HTML foto
     const createPhotoHTML = (item) => {
       let badge = item.is_winner ? `<div class="badge-winner">🏆 Pemenang</div>` : "";
+      let voiceBadge = item.audio_url ? `<div class="badge-voice">Pesan Suara</div>` : "";
       let catLabel = item.kategori.replace(/_/g, ' ');
+      const safeNama = String(item.nama == null ? "" : item.nama).replace(/'/g, "\\'");
+      const safeKat = String(item.kategori == null ? "" : item.kategori).replace(/'/g, "\\'");
+      const audioArg = item.audio_url ? `'${item.audio_url}'` : 'null';
       return `
-        <div class="gallery-item" onclick="openLightbox('${item.image_url}', '${item.nama}', '${item.kategori}')">
+        <div class="gallery-item" onclick="openLightbox('${item.image_url}', '${safeNama}', '${safeKat}', ${audioArg})">
           ${badge}
+          ${voiceBadge}
           <img src="${item.image_url}" alt="${item.nama}" loading="lazy">
           <div class="gallery-info">
             <span class="gallery-name">${item.nama}</span>
@@ -862,17 +935,49 @@
 
       const { data: publicUrlData } = supabaseClient.storage
         .from("doorprize").getPublicUrl(fileName);
-      
-      const { error: dbError } = await supabaseClient.from("gallery").insert({
-        nama: nama,
-        kategori: kategori,
-        image_url: publicUrlData.publicUrl
-      });
+
+      let audioUrl = null;
+      let audioNote = "";
+      const voiceBlob = window.PBVoice ? window.PBVoice.getBlob() : null;
+      if (voiceBlob) {
+        msg.style.color = "var(--gold-dark)";
+        msg.textContent = "Mengunggah pesan suara...";
+        const aExt = window.PBVoice.getExt();
+        const aName = `voice_${Date.now()}_${Math.random().toString(36).substring(7)}.${aExt}`;
+        const { error: audioErr } = await supabaseClient.storage
+          .from("doorprize").upload(aName, voiceBlob, { contentType: voiceBlob.type || "audio/webm" });
+        if (audioErr) {
+          console.warn("Gagal upload pesan suara:", audioErr);
+          audioNote = " (pesan suara gagal diunggah)";
+        } else {
+          const { data: audioData } = supabaseClient.storage
+            .from("doorprize").getPublicUrl(aName);
+          audioUrl = audioData.publicUrl;
+        }
+      }
+
+      const payload = { nama: nama, kategori: kategori, image_url: publicUrlData.publicUrl };
+      if (audioUrl) payload.audio_url = audioUrl;
+      let { error: dbError } = await supabaseClient.from("gallery").insert(payload);
+
+      if (dbError && audioUrl) {
+        console.warn("Gagal menyimpan audio_url, mencoba tanpa audio:", dbError);
+        const retry = await supabaseClient.from("gallery").insert({
+          nama: nama, kategori: kategori, image_url: publicUrlData.publicUrl
+        });
+        dbError = retry.error;
+        audioUrl = null;
+        audioNote = " (pesan suara tidak tersimpan, kolom audio_url belum tersedia)";
+      }
 
       if (dbError) throw dbError;
 
-      msg.style.color = "green"; msg.textContent = "Berhasil! Foto kamu sudah masuk galeri.";
+      msg.style.color = "green";
+      msg.textContent = audioUrl
+        ? "Berhasil! Foto & pesan suara kamu sudah masuk galeri."
+        : "Berhasil! Foto kamu sudah masuk galeri." + audioNote;
       upForm.reset();
+      if (window.PBVoice) window.PBVoice.reset();
       loadGallery(); 
     } catch (err) {
       console.error(err);
@@ -888,6 +993,329 @@
   supabaseClient.channel("gallery-rt")
     .on("postgres_changes", { event: "*", schema: "public", table: "gallery" }, () => loadGallery())
     .subscribe();
+
+  // ============================================================
+  // LIVE CAMERA PREVIEW DI DALAM FRAME TERPILIH
+  // ============================================================
+  (function () {
+    const live = document.getElementById("pbLive");
+    const liveCanvas = document.getElementById("pbLiveCanvas");
+    const liveMsg = document.getElementById("pbLiveMsg");
+    const btnClose = document.getElementById("pbLiveClose");
+    const btnFlip = document.getElementById("pbLiveFlip");
+    const btnShot = document.getElementById("pbLiveShot");
+    if (!live || !liveCanvas || !window.navigator.mediaDevices) return;
+
+    const liveVideo = document.createElement("video");
+    liveVideo.muted = true;
+    liveVideo.autoplay = true;
+    liveVideo.setAttribute("playsinline", "");
+    liveVideo.setAttribute("webkit-playsinline", "");
+    liveVideo.style.cssText = "position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none;";
+    document.body.appendChild(liveVideo);
+
+    const frameCanvas = document.createElement("canvas");
+    const fctx = frameCanvas.getContext("2d");
+
+    let stream = null, raf = 0, target = -1, active = false;
+    let facing = "user", mirrored = true;
+
+    function stopTracks() {
+      if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
+      liveVideo.srcObject = null;
+    }
+
+    function stopLive() {
+      active = false;
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      stopTracks();
+      live.classList.remove("active");
+    }
+
+    function paintLive() {
+      if (!active) return;
+      const st = PB_STYLES.find(function (s) { return s.id === PB.style; }) || PB_STYLES[0];
+      const L = pbLayout(PB.count, st.padT || 0, st.padB || 0);
+      if (liveCanvas.width !== L.W || liveCanvas.height !== L.H) {
+        liveCanvas.width = L.W; liveCanvas.height = L.H;
+      }
+      const c = liveCanvas.getContext("2d");
+      c.clearRect(0, 0, L.W, L.H);
+
+      const hdrY = 6 + (44 + (st.padT || 0)) / 2;
+      const ftrY = L.H - 26 - (44 + (st.padB || 0)) / 2 + 20;
+      const ready = !!liveVideo.videoWidth;
+
+      if (ready) {
+        const vw = liveVideo.videoWidth, vh = liveVideo.videoHeight;
+        const sc = Math.min(1, 720 / Math.max(vw, vh));
+        const fw = Math.max(1, Math.round(vw * sc)), fh = Math.max(1, Math.round(vh * sc));
+        if (frameCanvas.width !== fw || frameCanvas.height !== fh) { frameCanvas.width = fw; frameCanvas.height = fh; }
+        fctx.save();
+        if (mirrored) { fctx.translate(fw, 0); fctx.scale(-1, 1); }
+        fctx.drawImage(liveVideo, 0, 0, fw, fh);
+        fctx.restore();
+      }
+
+      st.bg(c, L.W, L.H);
+      L.cells.forEach(function (cl, i) {
+        const isLive = (i === target && ready);
+        if (st.full) {
+          st.full(c, cl, i, isLive ? { img: frameCanvas } : PB.slots[i]);
+        } else {
+          st.cell(c, cl, i);
+          if (isLive) {
+            drawCover(c, frameCanvas, cl.x, cl.y, cl.w, cl.h, st.radius || 0);
+          } else if (PB.slots[i]) {
+            drawCover(c, PB.slots[i].img, cl.x, cl.y, cl.w, cl.h, st.radius || 0);
+          } else {
+            c.fillStyle = "rgba(122,94,48,0.07)";
+            c.fillRect(cl.x, cl.y, cl.w, cl.h);
+            c.fillStyle = "rgba(122,94,48,0.4)";
+            c.font = '200 120px Montserrat, sans-serif';
+            c.textAlign = "center";
+            c.fillText("+", cl.x + cl.w / 2, cl.y + cl.h / 2 + 42);
+          }
+        }
+      });
+      st.fg(c, L.W, L.H, hdrY, ftrY);
+
+      c.save();
+      c.fillStyle = "rgba(217,83,79,0.92)";
+      c.beginPath(); c.arc(30, 30, 9, 0, Math.PI * 2); c.fill();
+      c.fillStyle = "#fff";
+      c.font = '600 18px Montserrat, sans-serif';
+      c.textAlign = "left";
+      c.fillText("LIVE", 48, 37);
+      c.restore();
+
+      raf = requestAnimationFrame(paintLive);
+    }
+
+    async function startStream() {
+      stopTracks();
+      liveMsg.textContent = "Menyalakan kamera...";
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 1280 } }
+        });
+        if (!active) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; return; }
+        liveVideo.srcObject = stream;
+        const track = stream.getVideoTracks()[0];
+        if (track && track.getSettings) {
+          const cfg = track.getSettings();
+          if (cfg.facingMode) facing = cfg.facingMode;
+        }
+        mirrored = (facing === "user");
+        liveVideo.onloadedmetadata = function () {
+          const p = liveVideo.play();
+          if (p && p.then) {
+            p.then(function () { liveMsg.textContent = ""; if (active && !raf) raf = requestAnimationFrame(paintLive); })
+             .catch(function () { liveMsg.textContent = "Preview tertunda. Tekan Ambil Foto untuk mencoba."; });
+          } else {
+            liveMsg.textContent = "";
+            if (active && !raf) raf = requestAnimationFrame(paintLive);
+          }
+        };
+      } catch (err) {
+        liveMsg.textContent = "Tidak bisa mengakses kamera: " + (err && err.message ? err.message : err) + ". Gunakan mode Galeri.";
+      }
+    }
+
+    function openLive(idx) {
+      if (!live.classList.contains("active")) live.classList.add("active");
+      target = idx;
+      active = true;
+      startStream();
+    }
+
+    function capture() {
+      if (!liveVideo.videoWidth) { liveMsg.textContent = "Kamera belum siap. Tunggu sebentar lalu coba lagi."; return; }
+      const w = liveVideo.videoWidth, h = liveVideo.videoHeight;
+      const tmp = document.createElement("canvas");
+      tmp.width = w; tmp.height = h;
+      const tc = tmp.getContext("2d");
+      if (mirrored) { tc.translate(w, 0); tc.scale(-1, 1); }
+      tc.drawImage(liveVideo, 0, 0, w, h);
+      let url;
+      try { url = tmp.toDataURL("image/jpeg", 0.92); }
+      catch (err) { liveMsg.textContent = "Gagal mengambil foto."; return; }
+      const img = new Image();
+      img.onload = function () {
+        PB.slots[target] = { img: img, url: url };
+        pbBuildSlots();
+        pbRender();
+        const idx = target;
+        stopLive();
+        const next = PB.slots.findIndex(function (s, i) { return i > idx && !s; });
+        const first = PB.slots.findIndex(function (s) { return !s; });
+        const lanjut = next !== -1 ? next : first;
+        if (lanjut !== -1) setTimeout(function () { openLive(lanjut); }, 320);
+      };
+      img.src = url;
+    }
+
+    btnClose.addEventListener("click", stopLive);
+    btnFlip.addEventListener("click", function () {
+      facing = (facing === "user") ? "environment" : "user";
+      startStream();
+    });
+    btnShot.addEventListener("click", capture);
+
+    // Tangkap klik slot saat mode Kamera, sebelum handler lama membuka file picker.
+    const slotsWrap = document.getElementById("pbSlots");
+    if (slotsWrap) {
+      slotsWrap.addEventListener("click", function (e) {
+        if (pbMode !== "kamera") return;
+        const slot = e.target.closest ? e.target.closest(".pb-slot") : null;
+        if (!slot) return;
+        if (e.target.closest && e.target.closest(".pb-remove")) return;
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        openLive(Number(slot.dataset.i));
+      }, true);
+    }
+  })();
+
+  // ============================================================
+  // REKAMAN SUARA OPSIONAL UNTUK DOORPRIZE
+  // ============================================================
+  (function () {
+    const btn = document.getElementById("pbRecBtn");
+    if (!btn) return;
+    const timerEl = document.getElementById("pbVoiceTimer");
+    const preview = document.getElementById("pbVoicePreview");
+    const delBtn = document.getElementById("pbVoiceDelete");
+    const msg = document.getElementById("pbVoiceMsg");
+
+    let recorder = null, stream = null, chunks = [], blob = null, objUrl = null, timer = null, startedAt = 0, discard = false;
+    const MAX = 60;
+    const RED = "#d9534f";
+    const GREEN = "#8A9A7B";
+
+    function two(n) { return n < 10 ? "0" + n : String(n); }
+    function fmt(sec) { return two(Math.floor(sec / 60)) + ":" + two(sec % 60); }
+
+    function stopStream() {
+      if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
+    }
+
+    function reset() {
+      discard = true;
+      if (timer) { clearInterval(timer); timer = null; }
+      if (recorder && recorder.state === "recording") { try { recorder.stop(); } catch (e) {} }
+      stopStream();
+      recorder = null;
+      chunks = [];
+      blob = null;
+      if (objUrl) { URL.revokeObjectURL(objUrl); objUrl = null; }
+      preview.pause();
+      preview.hidden = true;
+      preview.removeAttribute("src");
+      delBtn.hidden = true;
+      timerEl.textContent = "00:00";
+      btn.textContent = "Mulai Rekam";
+      btn.classList.remove("rec");
+      msg.style.color = RED;
+      msg.textContent = "";
+    }
+
+    function finishUi() {
+      if (timer) { clearInterval(timer); timer = null; }
+      stopStream();
+      btn.textContent = "Rekam Ulang";
+      btn.classList.remove("rec");
+    }
+
+    async function start() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
+        msg.style.color = RED;
+        msg.textContent = "Browser ini belum mendukung rekaman suara. Anda tetap bisa upload foto tanpa pesan suara.";
+        return;
+      }
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        chunks = [];
+        discard = false;
+        let mime = "";
+        if (MediaRecorder.isTypeSupported) {
+          if (MediaRecorder.isTypeSupported("audio/webm;codecs=opus")) mime = "audio/webm;codecs=opus";
+          else if (MediaRecorder.isTypeSupported("audio/webm")) mime = "audio/webm";
+          else if (MediaRecorder.isTypeSupported("audio/mp4")) mime = "audio/mp4";
+        }
+        const rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+        recorder = rec;
+        rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+        rec.onstop = function () {
+          finishUi();
+          if (discard) { discard = false; return; }
+          if (!chunks.length) { msg.style.color = RED; msg.textContent = "Rekaman kosong. Coba lagi."; return; }
+          blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
+          if (objUrl) URL.revokeObjectURL(objUrl);
+          objUrl = URL.createObjectURL(blob);
+          preview.src = objUrl;
+          preview.hidden = false;
+          delBtn.hidden = false;
+          msg.style.color = GREEN;
+          msg.textContent = "Rekaman siap. Putar untuk memeriksa, atau tekan Hapus untuk membatalkan.";
+        };
+        rec.start();
+        startedAt = Date.now();
+        timerEl.textContent = "00:00";
+        btn.textContent = "Stop";
+        btn.classList.add("rec");
+        msg.style.color = RED;
+        msg.textContent = "Sedang merekam...";
+        timer = setInterval(function () {
+          const sec = Math.floor((Date.now() - startedAt) / 1000);
+          timerEl.textContent = fmt(sec);
+          if (sec >= MAX) {
+            msg.textContent = "Batas 60 detik tercapai. Rekaman dihentikan.";
+            if (rec.state === "recording") rec.stop();
+          }
+        }, 200);
+      } catch (err) {
+        stopStream();
+        msg.style.color = RED;
+        msg.textContent = "Gagal mengakses mikrofon: " + (err && err.message ? err.message : err);
+      }
+    }
+
+    btn.addEventListener("click", function () {
+      if (recorder && recorder.state === "recording") { recorder.stop(); }
+      else if (blob) { reset(); start(); }
+      else { start(); }
+    });
+    delBtn.addEventListener("click", reset);
+
+    window.PBVoice = {
+      getBlob: function () { return blob; },
+      getExt: function () {
+        const t = (blob && blob.type) || "";
+        if (t.indexOf("mp4") >= 0) return "m4a";
+        if (t.indexOf("ogg") >= 0) return "ogg";
+        if (t.indexOf("wav") >= 0) return "wav";
+        return "webm";
+      },
+      reset: reset
+    };
+  })();
+
+  // Petunjuk singkat saat mode Kamera dipilih
+  (function () {
+    const modeWrap = document.getElementById("pbMode");
+    if (!modeWrap) return;
+    const note = document.createElement("p");
+    note.id = "pbCameraNote";
+    note.style.cssText = "font-size:0.72rem; color:var(--text-muted); margin:8px 0 0; display:none;";
+    note.textContent = "Mode kamera: ketuk salah satu slot untuk membuka kamera live dan melihat preview di dalam frame.";
+    modeWrap.parentNode.insertBefore(note, modeWrap.nextSibling);
+    function sync() { note.style.display = (pbMode === "kamera") ? "block" : "none"; }
+    modeWrap.addEventListener("click", function () { setTimeout(sync, 0); });
+    sync();
+  })();
 </script>
 </body>
 </html>
