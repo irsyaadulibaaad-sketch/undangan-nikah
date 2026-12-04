@@ -1103,6 +1103,15 @@
     track3.style.animationDuration = `${data.length * baseSpeed + 10}s`;
   }
 
+  function safeAudioFilename(nama) {
+    return String(nama || "Tamu")
+      .trim()
+      .replace(/[\\/:*?"<>|#%]+/g, "-")
+      .replace(/\s+/g, "-")
+      .replace(/-+/g, "-")
+      .replace(/^-+|-+$/g, "") || "Tamu";
+  }
+
   upForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     const btn = document.getElementById("upBtn");
@@ -1143,9 +1152,18 @@
         msg.style.color = "var(--gold-dark)";
         msg.textContent = "Mengunggah pesan suara...";
         const aExt = window.PBVoice.getExt();
-        const aName = `voice_${Date.now()}_${Math.random().toString(36).substring(7)}.${aExt}`;
-        const { error: audioErr } = await supabaseClient.storage
-          .from("doorprize").upload(aName, voiceBlob, { contentType: voiceBlob.type || "audio/webm" });
+        const baseName = safeAudioFilename(nama);
+        let aName = `${baseName}.${aExt}`;
+        let audioErr = null;
+        for (let attempt = 1; attempt <= 9; attempt++) {
+          const candidate = attempt === 1 ? aName : `${baseName}-${attempt}.${aExt}`;
+          const { error } = await supabaseClient.storage
+            .from("doorprize").upload(candidate, voiceBlob, { contentType: voiceBlob.type || "audio/webm" });
+          if (!error) { aName = candidate; audioErr = null; break; }
+          audioErr = error;
+          const errMsg = String(error.message || "").toLowerCase();
+          if (!errMsg.includes("exist") && !errMsg.includes("duplicate")) break;
+        }
         if (audioErr) {
           console.warn("Gagal upload pesan suara:", audioErr);
           audioNote = " (pesan suara gagal diunggah)";
