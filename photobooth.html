@@ -250,25 +250,9 @@
     </form>
   </div>
 
-  <!-- GALERI BERSAMA (3 BARIS MARQUEE) -->
-  <div class="gallery-section">
-    <h2 class="gallery-title" style="text-align:center; font-family:var(--font-serif); font-size:2rem; margin-bottom:10px;">Galeri Bersama</h2>
-    <p style="text-align:center; font-size:0.8rem; color:var(--text-muted); margin-bottom:20px;">Klik foto untuk melihat layar penuh</p>
-    <div class="gallery-wrapper">
-      <div class="marquee-row left">
-        <div class="marquee-track" id="track1"><p style="color:#888; font-size:0.9rem;">Memuat galeri...</p></div>
-      </div>
-      <div class="marquee-row right">
-        <div class="marquee-track" id="track2"></div>
-      </div>
-      <div class="marquee-row left">
-        <div class="marquee-track" id="track3"></div>
-      </div>
-    </div>
-  </div>
-
-  <div style="text-align:center; margin-top:30px; margin-bottom:50px;">
-    <a href="index.html" class="btn-back">Kembali ke Undangan</a>
+  <div style="text-align:center; margin-top:30px; margin-bottom:50px; display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+    <a href="galeri.html" class="btn-back" style="margin-top:0;">Lihat Galeri Bersama</a>
+    <a href="index.html" class="btn-back" style="margin-top:0;">Kembali ke Undangan</a>
   </div>
 </div>
 
@@ -312,18 +296,6 @@
       <button type="button" class="pb-live-shot" id="pbLiveShot">Ambil Foto</button>
     </div>
     <p class="pb-live-msg" id="pbLiveMsg"></p>
-  </div>
-</div>
-
-<!-- LIGHTBOX MODAL -->
-<div class="lightbox" id="lightbox">
-  <button class="lightbox-close" onclick="closeLightbox()">&times;</button>
-  <img src="" alt="Full Screen" class="lightbox-img" id="lightboxImg">
-  <div class="lightbox-info" id="lightboxInfo"></div>
-  <audio id="lightboxAudio" controls preload="none"></audio>
-  <div class="lightbox-actions">
-    <button type="button" id="lightboxShare" onclick="shareLightboxPhoto()">Share</button>
-    <button type="button" id="lightboxDownload" class="lightbox-outline" onclick="downloadLightboxPhoto()">Download</button>
   </div>
 </div>
 
@@ -1207,7 +1179,7 @@
       window.PBUploadFile = null;
       const pbPreview = document.getElementById("upPhotoboothPreview");
       if (pbPreview) pbPreview.style.display = "none";
-      loadGallery(); 
+      window.location.href = "galeri.html?uploaded=1";
     } catch (err) {
       console.error(err);
       msg.style.color = "red"; msg.textContent = "Gagal upload: " + err.message;
@@ -1216,12 +1188,6 @@
       btn.textContent = "Upload & Ikut Doorprize";
     }
   });
-
-  loadGallery();
-
-  supabaseClient.channel("gallery-rt")
-    .on("postgres_changes", { event: "*", schema: "public", table: "gallery" }, () => loadGallery())
-    .subscribe();
 
   // ============================================================
   // LIVE CAMERA PREVIEW DI DALAM FRAME TERPILIH
