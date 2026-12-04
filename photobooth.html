@@ -1179,7 +1179,7 @@
       window.PBUploadFile = null;
       const pbPreview = document.getElementById("upPhotoboothPreview");
       if (pbPreview) pbPreview.style.display = "none";
-      window.location.href = "galeri.html?uploaded=1";
+      window.location.href = "galeri.html";
     } catch (err) {
       console.error(err);
       msg.style.color = "red"; msg.textContent = "Gagal upload: " + err.message;
