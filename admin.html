@@ -511,7 +511,7 @@
     if (!confirm("Yakin ingin menghapus foto ini dari galeri? (Tindakan ini permanen)")) return;
     const { error } = await supabaseClient.from("gallery").delete().eq("id", id);
     if (error) { alert("Gagal menghapus data: " + error.message); return; }
-    try { const fileName = imageUrl.split('/').pop(); await supabaseClient.storage.from("doorprize").remove([fileName]); } catch (e) { console.warn(e); }
+    try { const fileName = imageUrl.split('#')[0].split('/').pop(); await supabaseClient.storage.from("doorprize").remove([fileName]); } catch (e) { console.warn(e); }
     loadAdminGallery();
   }
 
@@ -530,7 +530,7 @@
 
     // Kumpulkan ID dan URL file
     const ids = Array.from(selected).map(cb => cb.value);
-    const fileNames = Array.from(selected).map(cb => cb.dataset.url.split('/').pop());
+    const fileNames = Array.from(selected).map(cb => cb.dataset.url.split('#')[0].split('/').pop());
 
     // 1. Hapus data dari database (massal)
     const { error } = await supabaseClient.from("gallery").delete().in("id", ids);

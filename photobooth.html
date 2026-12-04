@@ -983,17 +983,26 @@
 
     // Fungsi bantu membuat HTML foto
     const createPhotoHTML = (item) => {
+      let imgUrl = String(item.image_url == null ? "" : item.image_url);
+      let audioUrl = item.audio_url || null;
+      const voiceHash = imgUrl.indexOf("#voice=");
+      if (!audioUrl && voiceHash !== -1) {
+        try { audioUrl = decodeURIComponent(imgUrl.slice(voiceHash + 7)); } catch (e) { audioUrl = null; }
+        imgUrl = imgUrl.slice(0, voiceHash);
+      }
       let badge = item.is_winner ? `<div class="badge-winner">🏆 Pemenang</div>` : "";
-      let voiceBadge = item.audio_url ? `<div class="badge-voice">Pesan Suara</div>` : "";
+      let voiceBadge = audioUrl ? `<div class="badge-voice">Pesan Suara</div>` : "";
       let catLabel = item.kategori.replace(/_/g, ' ');
       const safeNama = String(item.nama == null ? "" : item.nama).replace(/'/g, "\\'");
       const safeKat = String(item.kategori == null ? "" : item.kategori).replace(/'/g, "\\'");
-      const audioArg = item.audio_url ? `'${item.audio_url}'` : 'null';
+      const safeImg = imgUrl.replace(/'/g, "\\'");
+      const safeAudio = audioUrl ? String(audioUrl).replace(/\\/g, "\\\\").replace(/'/g, "\\'") : null;
+      const audioArg = safeAudio ? `'${safeAudio}'` : 'null';
       return `
-        <div class="gallery-item" onclick="openLightbox('${item.image_url}', '${safeNama}', '${safeKat}', ${audioArg})">
+        <div class="gallery-item" onclick="openLightbox('${safeImg}', '${safeNama}', '${safeKat}', ${audioArg})">
           ${badge}
           ${voiceBadge}
-          <img src="${item.image_url}" alt="${item.nama}" loading="lazy">
+          <img src="${imgUrl}" alt="${item.nama}" loading="lazy">
           <div class="gallery-info">
             <span class="gallery-name">${item.nama}</span>
             <span class="gallery-cat">${catLabel}</span>
@@ -1062,6 +1071,7 @@
 
       let audioUrl = null;
       let audioNote = "";
+      let voiceSaved = false;
       const voiceBlob = window.PBVoice ? window.PBVoice.getBlob() : null;
       if (voiceBlob) {
         msg.style.color = "var(--gold-dark)";
@@ -1077,27 +1087,35 @@
           const { data: audioData } = supabaseClient.storage
             .from("doorprize").getPublicUrl(aName);
           audioUrl = audioData.publicUrl;
+          voiceSaved = true;
         }
       }
 
-      const payload = { nama: nama, kategori: kategori, image_url: publicUrlData.publicUrl };
+      const photoUrl = publicUrlData.publicUrl;
+      const payload = { nama: nama, kategori: kategori, image_url: photoUrl };
       if (audioUrl) payload.audio_url = audioUrl;
       let { error: dbError } = await supabaseClient.from("gallery").insert(payload);
 
       if (dbError && audioUrl) {
-        console.warn("Gagal menyimpan audio_url, mencoba tanpa audio:", dbError);
+        // Fallback jika kolom audio_url belum ada: simpan URL suara di fragmen image_url.
+        console.warn("Gagal menyimpan audio_url, memakai fallback fragmen image_url:", dbError);
         const retry = await supabaseClient.from("gallery").insert({
-          nama: nama, kategori: kategori, image_url: publicUrlData.publicUrl
+          nama: nama, kategori: kategori, image_url: photoUrl + "#voice=" + encodeURIComponent(audioUrl)
         });
-        dbError = retry.error;
-        audioUrl = null;
-        audioNote = " (pesan suara tidak tersimpan, kolom audio_url belum tersedia)";
+        if (!retry.error) {
+          dbError = null;
+          audioNote = "";
+        } else {
+          dbError = retry.error;
+          voiceSaved = false;
+          audioNote = " (pesan suara tidak tersimpan)";
+        }
       }
 
       if (dbError) throw dbError;
 
       msg.style.color = "green";
-      msg.textContent = audioUrl
+      msg.textContent = voiceSaved
         ? "Berhasil! Foto & pesan suara kamu sudah masuk galeri."
         : "Berhasil! Foto kamu sudah masuk galeri." + audioNote;
       upForm.reset();
