@@ -1,0 +1,1548 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Photobooth & Doorprize — Irsyaad & Refalina</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  /* CSS Tekstur Kertas Linen (Sama seperti amplop) */
+  body { 
+    background-color: var(--bg-cream); 
+    background-image: 
+      repeating-linear-gradient(0deg, rgba(120,100,60,0.024) 0 1px, transparent 1px 3px),
+      repeating-linear-gradient(90deg, rgba(120,100,60,0.024) 0 1px, transparent 1px 3px);
+    background-attachment: fixed;
+    overflow-x: hidden; 
+  }
+  
+  .cover { display: none !important; }
+  .page-header { text-align: center; padding: 40px 20px 20px; }
+  .page-title { font-family: var(--font-serif); font-size: 2.5rem; color: var(--gold-dark); margin-bottom: 10px; }
+  .page-sub { font-family: var(--font-sans); color: var(--text-muted); font-size: 0.9rem; margin-bottom: 30px; }
+  .container-pb { max-width: 800px; margin: 0 auto; padding: 20px; }
+  
+  /* Form Upload Doorprize */
+  .upload-card { background: #fff; padding: 30px; border-radius: 12px; box-shadow: var(--shadow-soft); border: 1px solid #eee; margin-bottom: 40px; margin-top: 40px; }
+  .upload-card h3 { font-family: var(--font-serif); color: var(--gold-dark); margin-bottom: 20px; font-size: 1.5rem; }
+  .upload-card label { display: block; font-size: 0.75rem; color: var(--text-muted); font-weight: 600; letter-spacing: 1.5px; margin-bottom: 8px; text-transform: uppercase; }
+  .upload-card input, .upload-card select { width: 100%; padding: 14px; border: 1px solid #ddd; border-radius: 6px; margin-bottom: 18px; font-family: var(--font-sans); font-size: 0.9rem; background: var(--bg-cream); }
+  .upload-card button { width: 100%; padding: 16px; background: var(--gold-dark); color: #fff; border: none; border-radius: 6px; font-family: var(--font-sans); text-transform: uppercase; letter-spacing: 2px; font-weight: 600; cursor: pointer; transition: 0.3s; }
+  .upload-card button:hover { background: var(--gold-mid); }
+  .upload-card button:disabled { background: #ccc; cursor: not-allowed; }
+
+  /* Perbaikan Tombol Action (Download/Share) */
+  .photo-actions { display: flex; gap: 10px; justify-content: center; margin-top: 20px; width: 100%; }
+  .photo-actions button { flex: 1; padding: 14px 10px; font-size: 0.75rem; margin-top: 0; width: auto; white-space: nowrap; }
+
+  /* Tombol Hapus (Silang) di Slot Foto */
+  .pb-slot { position: relative; }
+  .pb-remove { position: absolute; top: -8px; right: -8px; background: #d9534f; color: white; border: none; border-radius: 50%; width: 26px; height: 26px; font-size: 14px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 10; box-shadow: 0 2px 5px rgba(0,0,0,0.3); }
+
+  /* Galeri Marquee 3 Baris */
+  .gallery-wrapper { overflow: hidden; width: 100%; position: relative; padding: 20px 0; margin-top: 20px; display: flex; flex-direction: column; gap: 15px; }
+  .marquee-row { display: flex; overflow: hidden; width: 100%; }
+  .marquee-track { display: flex; gap: 15px; width: max-content; }
+  
+  /* Animasi Baris */
+  .marquee-row.left .marquee-track { animation: scrollLeft 80s linear infinite; }
+  .marquee-row.right .marquee-track { animation: scrollRight 80s linear infinite; }
+  
+  .marquee-row:hover .marquee-track { animation-play-state: paused; }
+  
+  @keyframes scrollLeft { 
+    0% { transform: translateX(0); } 
+    100% { transform: translateX(-50%); } 
+  }
+  @keyframes scrollRight { 
+    0% { transform: translateX(-50%); } 
+    100% { transform: translateX(0); } 
+  }
+  
+  .gallery-item { position: relative; border-radius: 8px; overflow: hidden; box-shadow: var(--shadow-soft); background: #fff; width: 160px; height: 160px; flex-shrink: 0; cursor: pointer; transition: transform 0.3s; }
+  .gallery-item:hover { transform: scale(1.05); z-index: 2; }
+  .gallery-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  
+  .gallery-info { position: absolute; bottom: 0; left: 0; right: 0; background: linear-gradient(to top, rgba(0,0,0,0.85), transparent); color: #fff; padding: 20px 10px 8px; font-size: 0.7rem; pointer-events: none; }
+  .gallery-name { font-weight: 600; display: block; margin-bottom: 2px; font-size: 0.75rem; }
+  .gallery-cat { font-size: 0.6rem; opacity: 0.8; text-transform: capitalize; }
+  .badge-winner { position: absolute; top: 10px; right: 10px; background: #FFD700; color: #000; padding: 4px 10px; border-radius: 20px; font-size: 0.6rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; box-shadow: 0 2px 8px rgba(0,0,0,0.3); z-index: 2; }
+
+  /* Modal Full Screen */
+  .lightbox { position: fixed; inset: 0; background: rgba(0,0,0,0.9); z-index: 99999; display: none; flex-direction: column; justify-content: center; align-items: center; padding: 20px; }
+  .lightbox.active { display: flex; }
+  .lightbox-img { max-width: 100%; max-height: 80vh; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+  .lightbox-info { color: #fff; margin-top: 15px; text-align: center; font-family: var(--font-sans); }
+  .lightbox-close { position: absolute; top: 20px; right: 20px; color: #fff; font-size: 30px; cursor: pointer; background: none; border: none; }
+
+  .btn-back { display: inline-block; margin-top: 40px; padding: 14px 30px; text-decoration: none; color: var(--gold-dark); border: 1px solid var(--gold-dark); border-radius: 6px; font-size: 0.8rem; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; transition: 0.3s; }
+  .btn-back:hover { background: var(--gold-dark); color: #fff; }
+
+  /* ===== LIVE CAMERA PREVIEW ===== */
+  .pb-live { position: fixed; inset: 0; z-index: 100000; display: none; align-items: center; justify-content: center; padding: 12px; background: rgba(30,24,14,0.75); }
+  .pb-live.active { display: flex; }
+  .pb-live-card { width: 100%; max-width: 520px; max-height: 100%; background: #fff; border-radius: 14px; padding: 14px; box-shadow: 0 20px 60px rgba(0,0,0,0.35); display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+  .pb-live-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .pb-live-head h3 { font-family: var(--font-serif); color: var(--gold-dark); font-size: 1.3rem; margin: 0; }
+  .pb-live-close { background: none; border: none; color: var(--gold-dark); font-size: 26px; line-height: 1; cursor: pointer; padding: 0 4px; }
+  .pb-live-canvas { width: 100%; height: auto; max-height: 66vh; object-fit: contain; display: block; margin: 0 auto; border-radius: 8px; background: #000; }
+  .pb-live-actions { display: flex; gap: 10px; }
+  .pb-live-actions button { padding: 13px 16px; border-radius: 6px; border: none; cursor: pointer; font-family: var(--font-sans); font-size: 0.72rem; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; transition: 0.2s; }
+  .pb-live-actions button:disabled { opacity: 0.55; cursor: not-allowed; }
+  .pb-live-actions .pb-live-flip { flex: 0 0 48px; width: 48px; height: 48px; padding: 0; display: inline-flex; align-items: center; justify-content: center; background: var(--bg-cream); color: var(--gold-dark); border: 1px solid var(--gold-mid) !important; }
+  .pb-live-actions .pb-live-flip svg { width: 24px; height: 24px; display: block; }
+  .pb-live-shot { flex: 1; background: var(--gold-dark); color: #fff; }
+  .pb-live-shot:hover { background: var(--gold-mid); }
+  .pb-live-msg { margin: 0; min-height: 1em; font-size: 0.75rem; color: #d9534f; text-align: center; font-family: var(--font-sans); }
+
+  /* ===== VOICE RECORDER ===== */
+  .pb-voice { border: 1px dashed #d8cdb8; border-radius: 8px; padding: 14px; margin: 4px 0 18px; background: var(--bg-cream); }
+  .pb-voice-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .pb-voice-timer { font-family: monospace; font-size: 1rem; color: var(--gold-dark); font-weight: 700; letter-spacing: 1px; }
+  .pb-rec-btn { padding: 10px 16px; border: none; border-radius: 6px; background: var(--gold-dark); color: #fff; font-family: var(--font-sans); font-size: 0.72rem; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; cursor: pointer; transition: 0.2s; }
+  .pb-rec-btn.rec { background: #d9534f; animation: pbPulse 1.1s infinite; }
+  @keyframes pbPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(217,83,79,0.45); } 50% { box-shadow: 0 0 0 8px rgba(217,83,79,0); } }
+  .pb-voice-hint { font-size: 0.72rem; color: var(--text-muted); margin: 8px 0 0; line-height: 1.5; }
+  .pb-voice audio { width: 100%; margin-top: 10px; }
+  .pb-voice-del { margin-top: 8px; padding: 8px 14px; border: 1px solid #d9534f; background: #fff; color: #d9534f; border-radius: 6px; font-family: var(--font-sans); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.5px; cursor: pointer; }
+  .pb-voice-msg { margin: 8px 0 0; min-height: 1em; font-size: 0.72rem; color: #d9534f; font-family: var(--font-sans); }
+
+  /* ===== BADGE PESAN SUARA DI GALERI ===== */
+  .badge-voice { position: absolute; top: 10px; left: 10px; background: rgba(20,17,9,0.72); color: #fff; padding: 4px 9px; border-radius: 20px; font-size: 0.58rem; font-weight: 600; letter-spacing: 0.5px; z-index: 2; }
+  #lightboxAudio { width: 100%; max-width: 420px; margin-top: 14px; display: none; }
+
+  /* ===== FLOW PHOTOBOOTH SATU POPUP ===== */
+  .pb-flow { position: fixed; inset: 0; z-index: 99990; display: none; align-items: flex-start; justify-content: center; padding: 16px; background: rgba(30,24,14,0.82); overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .pb-flow.active { display: flex; }
+  .pb-flow-card { width: 100%; max-width: 720px; margin: auto; background: var(--bg-cream); border-radius: 16px; padding: 20px; box-shadow: 0 24px 70px rgba(0,0,0,0.35); }
+  .pb-flow-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  .pb-flow-head h2 { font-family: var(--font-serif); color: var(--gold-dark); font-size: 1.7rem; margin: 0; font-weight: 400; }
+  .pb-flow-close { background: none; border: none; color: var(--gold-dark); font-size: 30px; line-height: 1; cursor: pointer; padding: 0 4px; }
+  .pb-step-sub { font-size: 0.8rem; color: var(--text-muted); margin: 0 0 14px; line-height: 1.6; }
+  .pb-name-field { margin: 18px 0 0; }
+  .pb-name-field label { display: block; font-size: 0.72rem; color: var(--text-muted); font-weight: 600; letter-spacing: 1.5px; margin-bottom: 8px; text-transform: uppercase; }
+  .pb-name-field input { width: 100%; padding: 14px; border: 1px solid #ddd; border-radius: 6px; font-family: var(--font-sans); font-size: 0.95rem; background: #fff; }
+  .pb-flow-btn { width: 100%; margin-top: 16px; padding: 16px; border: none; border-radius: 6px; background: var(--gold-dark); color: #fff; font-family: var(--font-sans); text-transform: uppercase; letter-spacing: 2px; font-weight: 600; font-size: 0.78rem; cursor: pointer; transition: 0.25s; }
+  .pb-flow-btn:hover { background: var(--gold-mid); }
+  .pb-flow-msg { margin: 10px 0 0; min-height: 1em; font-size: 0.78rem; color: #d9534f; text-align: center; font-family: var(--font-sans); }
+  .pb-shoot-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  .pb-shoot-name { font-family: var(--font-sans); font-size: 0.78rem; color: var(--text-muted); }
+  .pb-back-btn { background: #fff; color: var(--gold-dark); border: 1px solid var(--gold-mid); border-radius: 6px; padding: 9px 14px; font-family: var(--font-sans); font-size: 0.7rem; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; cursor: pointer; }
+  .pb-auto-status { margin: 14px 0 0; min-height: 1.2em; font-size: 0.78rem; text-align: center; font-family: var(--font-sans); color: var(--text-muted); line-height: 1.5; }
+  .pb-auto-status.ok { color: #6f8a5f; }
+  .pb-auto-status.err { color: #d9534f; }
+  .pb-reupload { width: 100%; margin-top: 10px; padding: 13px; border: 1px solid var(--gold-dark); border-radius: 6px; background: #fff; color: var(--gold-dark); font-family: var(--font-sans); font-size: 0.72rem; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; cursor: pointer; }
+  .pb-flow #pbCard { background: transparent !important; box-shadow: none !important; border: 0 !important; padding: 0 !important; }
+  .pb-flow .pb-label:first-of-type { margin-top: 0; }
+  #pbVoiceArea { margin-top: 18px; }
+  #pbVoiceArea > label { display: block; font-size: 0.72rem; color: var(--text-muted); font-weight: 600; letter-spacing: 1.5px; margin: 0 0 8px; text-transform: uppercase; }
+  #pbVoiceArea .pb-voice { margin: 0; }
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <h1 class="page-title">Photobooth & Doorprize</h1>
+  <p class="page-sub">Abadikan momen seru Anda dan menangkan doorprize eksklusif!</p>
+</div>
+
+<div class="container-pb">
+  <!-- VIRTUAL PHOTOBOOTH -->
+  <div id="pbCard" style="background:#fff; padding:30px; border-radius:12px; box-shadow:var(--shadow-soft); border:1px solid #eee;">
+    <h3 class="sub-title" style="margin-bottom:10px; text-align:center;">Virtual Photobooth</h3>
+    <p style="text-align:center; font-size:0.85rem; color:var(--text-muted); margin-bottom:20px;">Pilih frame, isi dengan fotomu, lalu download hasilnya.</p>
+    
+    <p class="pb-label">Jumlah Frame</p>
+    <div class="pb-count" id="pbCount">
+      <button type="button" data-n="1" class="on">1</button>
+      <button type="button" data-n="3">3</button>
+      <button type="button" data-n="4">4</button>
+      <button type="button" data-n="5">5</button>
+      <button type="button" data-n="6">6</button>
+    </div>
+
+    <p class="pb-label">Gaya Frame <span class="pb-style-name" id="pbStyleName"></span></p>
+    <div class="pb-styles" id="pbStyles"></div>
+
+    <p class="pb-label">Foto Kamu</p>
+    <div class="pb-mode" id="pbMode">
+      <button type="button" data-m="galeri">Galeri HP</button>
+      <button type="button" data-m="kamera" class="on">Kamera Live</button>
+    </div>
+    <div class="pb-slots" id="pbSlots"></div>
+
+    <input type="file" id="pbPick" accept="image/*" hidden>
+    <input type="file" id="pbPickMulti" accept="image/*" multiple hidden>
+
+    <canvas id="photoCanvas" width="600" height="800" style="margin-top:20px;"></canvas>
+    <div class="photo-actions" id="pbActions" style="display:none;">
+      <button id="downloadBtn" class="btn-primary">Download</button>
+      <button id="shareBtn" class="btn-outline">Share</button>
+    </div>
+  </div>
+
+  <!-- FORM UPLOAD DOORPRIZE -->
+  <div class="upload-card">
+    <h3>Ikuti Doorprize 📸</h3>
+    <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:20px;">Upload foto terbaikmu (selfie/camera depan bebas). Foto akan tampil di Galeri Bersama. Pastikan namamu benar agar bisa dipanggil MC jika menang!</p>
+    
+    <form id="uploadForm">
+      <label>Nama Lengkap</label>
+      <input type="text" id="upNama" required placeholder="Nama sesuai undangan" maxlength="50">
+
+      <label>Kategori Foto</label>
+      <select id="upKategori" required>
+        <option value="">-- Pilih Kategori --</option>
+        <option value="bersama_pengantin">Foto Bersama Pengantin</option>
+        <option value="momen_seru">Momen Seru Tamu di Pernikahan</option>
+        <option value="pengantin">Foto Pengantin (Momen Terbaik)</option>
+      </select>
+
+      <label>Pilih Foto (Maks 5MB)</label>
+      <input type="file" id="upFile" accept="image/*">
+
+      <div id="upPhotoboothPreview" style="display:none; align-items:center; gap:12px; padding:12px; border:1px solid #e6dcc8; border-radius:8px; background:var(--bg-cream); margin-bottom:18px;">
+        <img id="upPhotoboothThumb" alt="Foto photobooth" style="width:64px; height:64px; object-fit:cover; border-radius:6px; border:1px solid #ddd;">
+        <div style="font-size:0.8rem; color:var(--text-muted); line-height:1.5;">
+          <b style="display:block; color:var(--gold-dark);">Foto photobooth siap</b>
+          <span id="upPhotoboothVoice">Tanpa pesan suara.</span>
+        </div>
+      </div>
+
+      <label>Pesan Suara (Opsional)</label>
+      <div class="pb-voice">
+        <div class="pb-voice-head">
+          <span class="pb-voice-timer" id="pbVoiceTimer">00:00</span>
+          <button type="button" class="pb-rec-btn" id="pbRecBtn">Mulai Rekam</button>
+        </div>
+        <p class="pb-voice-hint">Rekam doa atau pesan singkat maksimal 60 detik. Boleh dikosongkan jika tidak ingin mengirim suara.</p>
+        <audio id="pbVoicePreview" controls hidden></audio>
+        <button type="button" class="pb-voice-del" id="pbVoiceDelete" hidden>Hapus Rekaman</button>
+        <p class="pb-voice-msg" id="pbVoiceMsg"></p>
+      </div>
+
+      <button type="submit" id="upBtn">Upload & Ikut Doorprize</button>
+      <p id="upMsg" style="text-align:center; font-size:0.8rem; margin-top:15px; font-weight:600;"></p>
+    </form>
+  </div>
+
+  <!-- GALERI BERSAMA (3 BARIS MARQUEE) -->
+  <div class="gallery-section">
+    <h2 class="gallery-title" style="text-align:center; font-family:var(--font-serif); font-size:2rem; margin-bottom:10px;">Galeri Bersama</h2>
+    <p style="text-align:center; font-size:0.8rem; color:var(--text-muted); margin-bottom:20px;">Klik foto untuk melihat layar penuh</p>
+    <div class="gallery-wrapper">
+      <div class="marquee-row left">
+        <div class="marquee-track" id="track1"><p style="color:#888; font-size:0.9rem;">Memuat galeri...</p></div>
+      </div>
+      <div class="marquee-row right">
+        <div class="marquee-track" id="track2"></div>
+      </div>
+      <div class="marquee-row left">
+        <div class="marquee-track" id="track3"></div>
+      </div>
+    </div>
+  </div>
+
+  <div style="text-align:center; margin-top:30px; margin-bottom:50px;">
+    <a href="index.html" class="btn-back">Kembali ke Undangan</a>
+  </div>
+</div>
+
+<!-- POPUP PHOTOBOOTH -->
+<div class="pb-flow" id="pbFlow">
+  <div class="pb-flow-card">
+    <div class="pb-flow-head">
+      <h2 id="pbFlowTitle">Photobooth</h2>
+      <button type="button" class="pb-flow-close" id="pbFlowClose" aria-label="Tutup">&times;</button>
+    </div>
+
+    <div id="pbShootArea"></div>
+    <div id="pbVoiceArea" hidden></div>
+    <p class="pb-auto-status" id="pbAutoStatus"></p>
+    <p class="pb-hint" id="pbSubmitHint" style="text-align:center; margin:6px 0 0;">Setelah submit, foto & suara masuk ke form Ikuti Doorprize.</p>
+    <button type="button" class="pb-flow-btn" id="pbSubmit" hidden>Submit & Ikut Doorprize</button>
+  </div>
+</div>
+
+<!-- LIVE CAMERA MODAL -->
+<div class="pb-live" id="pbLive">
+  <div class="pb-live-card">
+    <div class="pb-live-head">
+      <h3>Kamera Live</h3>
+      <button type="button" class="pb-live-close" id="pbLiveClose" aria-label="Tutup">&times;</button>
+    </div>
+    <canvas id="pbLiveCanvas" class="pb-live-canvas"></canvas>
+    <div class="pb-live-actions">
+      <button type="button" class="pb-live-flip" id="pbLiveFlip" aria-label="Ganti kamera depan/belakang" title="Ganti kamera depan/belakang">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/>
+          <path d="M21 3v5h-5"/>
+          <path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/>
+          <path d="M3 21v-5h5"/>
+        </svg>
+      </button>
+      <button type="button" class="pb-live-shot" id="pbLiveShot">Ambil Foto</button>
+    </div>
+    <p class="pb-live-msg" id="pbLiveMsg"></p>
+  </div>
+</div>
+
+<!-- LIGHTBOX MODAL -->
+<div class="lightbox" id="lightbox">
+  <button class="lightbox-close" onclick="closeLightbox()">&times;</button>
+  <img src="" alt="Full Screen" class="lightbox-img" id="lightboxImg">
+  <div class="lightbox-info" id="lightboxInfo"></div>
+  <audio id="lightboxAudio" controls preload="none"></audio>
+</div>
+
+<script src="supabase.js"></script>
+<script>
+  // ============================================================
+  // MESIN VIRTUAL PHOTOBOOTH
+  // ============================================================
+  const photoCanvas = document.getElementById("photoCanvas");
+  const pctx = photoCanvas.getContext("2d");
+
+  const PB = { count: 1, style: "minimal", slots: [] };
+  let pbPending = -1;
+  let pbMode = "kamera";
+
+  function roundedPath(c, x, y, w, h, r) {
+    r = Math.max(0, r);
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.arcTo(x + w, y, x + w, y + h, r);
+    c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r);
+    c.arcTo(x, y, x + w, y, r);
+    c.closePath();
+  }
+
+  function drawCover(c, img, x, y, w, h, r) {
+    if (!img || !img.width || !img.height) return;
+    const s = Math.max(w / img.width, h / img.height);
+    const dw = img.width * s, dh = img.height * s;
+    c.save();
+    roundedPath(c, x, y, w, h, r || 0);
+    c.clip();
+    c.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+    c.restore();
+  }
+
+  function pbFlower(c, x, y, size, petal, core) {
+    c.save(); c.translate(x, y);
+    for (let i = 0; i < 6; i++) {
+      c.save(); c.rotate(Math.PI / 3 * i);
+      c.beginPath(); c.ellipse(0, -size * 0.62, size * 0.30, size * 0.60, 0, 0, Math.PI * 2);
+      c.fillStyle = petal; c.fill(); c.restore();
+    }
+    c.beginPath(); c.arc(0, 0, size * 0.30, 0, Math.PI * 2);
+    c.fillStyle = core; c.fill();
+    c.restore();
+  }
+
+  function prand(seed) { const v = Math.sin(seed * 9301 + 49297) * 233280; return v - Math.floor(v); }
+
+  function spacedText(c, text, x, y, sp) {
+    let cx = x;
+    for (const ch of text) { c.fillText(ch, cx, y); cx += c.measureText(ch).width + sp; }
+  }
+
+  function scrim(c, x, y, w, h, r, color, alpha) {
+    c.save();
+    c.globalAlpha = alpha;
+    c.fillStyle = color;
+    roundedPath(c, x, y, w, h, r);
+    c.fill();
+    c.restore();
+  }
+
+  function textWithScrim(c, text, x, y, font, color, scolor, salpha, pad, sp) {
+    c.save();
+    c.font = font;
+    const inner = sp ? (c.measureText(text.split("").join(" ")).width) : c.measureText(text).width;
+    const w = inner + pad * 2;
+    const size = parseInt(font.match(/(\d+)px/)[1], 10);
+    const h = size + pad * 1.7;
+    scrim(c, x - w / 2, y - h + pad * 0.7, w, h, h / 2, scolor, salpha);
+    c.fillStyle = color;
+    c.textAlign = "center";
+    c.textBaseline = "alphabetic";
+    if (sp) spacedText(c, text, x - inner / 2, y, sp);
+    else c.fillText(text, x, y);
+    c.restore();
+  }
+
+  function pbLayout(count, padT = 0, padB = 0) {
+    const u = 600, g = 28, m = 44;
+    const top = m + padT;
+    const col = (i) => m + i * (u + g);
+    const row = (i) => top + i * (u + g);
+    const rowsH = (r) => u * r + g * (r - 1);
+    let cells, W, rows;
+    switch (count) {
+      case 1:  W = m * 2 + u;          rows = 1;
+        cells = [{ x: m, y: row(0), w: u, h: u }]; break;
+      case 3:  W = m * 2 + u;          rows = 3;
+        cells = [0, 1, 2].map(i => ({ x: m, y: row(i), w: u, h: u })); break;
+      case 4:  W = m * 2 + u * 2 + g;  rows = 2;
+        cells = [[0,0],[1,0],[0,1],[1,1]].map(([cx, ry]) => ({ x: col(cx), y: row(ry), w: u, h: u })); break;
+      case 5:  W = m * 2 + u * 2 + g;  rows = 3;
+        cells = [
+          { x: m, y: row(0), w: u * 2 + g, h: u },
+          { x: col(0), y: row(1), w: u, h: u },
+          { x: col(1), y: row(1), w: u, h: u },
+          { x: col(0), y: row(2), w: u, h: u },
+          { x: col(1), y: row(2), w: u, h: u }
+        ]; break;
+      default: W = m * 2 + u * 2 + g;  rows = 3;
+        cells = [[0,0],[1,0],[0,1],[1,1],[0,2],[1,2]].map(([cx, ry]) => ({ x: col(cx), y: row(ry), w: u, h: u }));
+    }
+    return { W, H: top + rowsH(rows) + m + padB, cells };
+  }
+
+  const GOLD = ["#7a5c26", "#c9a45c", "#efd9a4", "#c9a45c", "#7a5c26"];
+  function goldGrad(c, x0, x1) {
+    const g = c.createLinearGradient(x0, 0, x1, 0);
+    GOLD.forEach((col, i) => g.addColorStop(i / (GOLD.length - 1), col));
+    return g;
+  }
+
+  const PB_STYLES = [
+    {
+      id: "minimal", nama: "Minimal Gold", kat: "elegan", radius: 0, padB: 76,
+      bg(c, W, H) { c.fillStyle = "#FFFFFF"; c.fillRect(0, 0, W, H); },
+      cell(c, cl) {
+        c.strokeStyle = "rgba(122,94,48,0.9)"; c.lineWidth = 4;
+        c.strokeRect(cl.x, cl.y, cl.w, cl.h);
+        c.strokeStyle = "rgba(122,94,48,0.35)"; c.lineWidth = 1.5;
+        c.strokeRect(cl.x + 12, cl.y + 12, cl.w - 24, cl.h - 24);
+      },
+      fg(c, W, H, hy, fy) {
+        textWithScrim(c, "IRSYAAD & REFALINA", W / 2, fy + 10,
+          '600 26px Montserrat, sans-serif', "#7A5E30", "#FFFFFF", 0.95, 20, 3);
+      }
+    },
+    {
+      id: "floral", nama: "Floral Rose", kat: "pernikahan", radius: 26, padB: 80,
+      bg(c, W, H) { c.fillStyle = "#FDF2F3"; c.fillRect(0, 0, W, H); },
+      cell(c, cl) {
+        roundedPath(c, cl.x - 14, cl.y - 14, cl.w + 28, cl.h + 28, 34);
+        c.strokeStyle = "#C05E78"; c.lineWidth = 6; c.stroke();
+        roundedPath(c, cl.x - 4, cl.y - 4, cl.w + 8, cl.h + 8, 26);
+        c.strokeStyle = "rgba(192,94,120,0.55)"; c.lineWidth = 2.5; c.stroke();
+        pbFlower(c, cl.x + 6, cl.y + 8, 22, "#E58BA6", "#B8862E");
+        pbFlower(c, cl.x + cl.w - 6, cl.y + cl.h - 8, 22, "#D46A8A", "#F5D7E0");
+        pbFlower(c, cl.x + cl.w - 6, cl.y + 8, 16, "#F4B8C9", "#B8862E");
+        pbFlower(c, cl.x + 6, cl.y + cl.h - 8, 16, "#F4B8C9", "#B8862E");
+      },
+      fg(c, W, H, hy, fy) {
+        textWithScrim(c, "with love", W / 2, fy + 12,
+          'italic 700 46px "Cormorant Garamond", serif', "#8E3A52", "#FFFDFB", 0.95, 26, 0);
+      }
+    },
+    {
+      id: "goldfoil", nama: "Luxury Gold Foil", kat: "pernikahan", radius: 0, padT: 190, padB: 100,
+      bg(c, W, H) {
+        c.fillStyle = "#141109"; c.fillRect(0, 0, W, H);
+        c.strokeStyle = goldGrad(c, 0, W); c.lineWidth = 7;
+        c.strokeRect(18, 18, W - 36, H - 36);
+        c.strokeStyle = "rgba(201,164,92,0.5)"; c.lineWidth = 1.5;
+        c.strokeRect(36, 36, W - 72, H - 72);
+      },
+      cell(c, cl) {
+        c.strokeStyle = goldGrad(c, cl.x, cl.x + cl.w);
+        c.lineWidth = 10; c.strokeRect(cl.x - 14, cl.y - 14, cl.w + 28, cl.h + 28);
+      },
+      fg(c, W, H, hy, fy) {
+        c.strokeStyle = "#C9A45C"; c.lineWidth = 2;
+        c.beginPath(); c.moveTo(W / 2 - 150, hy - 72); c.lineTo(W / 2 - 20, hy - 72); c.stroke();
+        c.beginPath(); c.moveTo(W / 2 + 20, hy - 72); c.lineTo(W / 2 + 150, hy - 72); c.stroke();
+        c.fillStyle = "#E3C078";
+        c.save(); c.translate(W / 2, hy - 72); c.rotate(Math.PI / 4);
+        c.fillRect(-7, -7, 14, 14); c.restore();
+        c.textAlign = "center";
+        c.fillStyle = "#E3C078";
+        c.font = 'italic 600 42px "Cormorant Garamond", serif';
+        c.fillText("The Wedding of", W / 2, hy - 28);
+        c.fillStyle = "#F3DFAE";
+        c.font = 'italic 700 62px "Cormorant Garamond", serif';
+        c.fillText("Irsyaad & Refalina", W / 2, hy + 44);
+        c.strokeStyle = "rgba(201,164,92,0.6)"; c.lineWidth = 1.5;
+        c.beginPath(); c.moveTo(W / 2 - 90, fy - 26); c.lineTo(W / 2 + 90, fy - 26); c.stroke();
+        c.fillStyle = "#E3C078";
+        c.font = 'italic 500 32px "Cormorant Garamond", serif';
+        c.fillText("24 . 12 . 2026", W / 2, fy + 12);
+      }
+    },
+    {
+      id: "polaroid", nama: "Polaroid", kat: "kekinian", radius: 0, full: true, padT: 30, padB: 108,
+      bg(c, W, H) { c.fillStyle = "#E8E3D8"; c.fillRect(0, 0, W, H); },
+      full(c, cl, i, slot) {
+        const rot = (prand(i + 7) - 0.5) * 0.07;
+        const bw = 26, bb = 116;
+        c.save();
+        c.translate(cl.x + cl.w / 2, cl.y + cl.h / 2);
+        c.rotate(rot);
+        c.fillStyle = "rgba(60,50,30,0.20)";
+        c.fillRect(-cl.w / 2 - bw + 10, -cl.h / 2 - bw + 14, cl.w + bw * 2, cl.h + bw + bb);
+        c.fillStyle = "#FFFFFF";
+        c.fillRect(-cl.w / 2 - bw, -cl.h / 2 - bw, cl.w + bw * 2, cl.h + bw + bb);
+        if (slot) drawCover(c, slot.img, -cl.w / 2, -cl.h / 2, cl.w, cl.h, 0);
+        else { c.fillStyle = "#EDE8DD"; c.fillRect(-cl.w / 2, -cl.h / 2, cl.w, cl.h); }
+        c.fillStyle = "#3F3B33";
+        c.textAlign = "center";
+        c.font = 'italic 700 46px "Cormorant Garamond", serif';
+        c.fillText("24 . 12 . 2026", 0, cl.h / 2 + bb - 46);
+        c.restore();
+      },
+      fg() {}
+    },
+    {
+      id: "film", nama: "Vintage Film", kat: "kekinian", radius: 0, padT: 84, padB: 84,
+      bg(c, W, H) {
+        c.fillStyle = "#0D0D0D"; c.fillRect(0, 0, W, H);
+        for (const yy of [14, H - 46]) {
+          for (let x = 26; x < W - 26; x += 64) {
+            c.fillStyle = "#F2EDDF";
+            roundedPath(c, x, yy, 38, 28, 7); c.fill();
+            c.fillStyle = "#0D0D0D";
+            roundedPath(c, x + 7, yy + 7, 24, 14, 4); c.fill();
+          }
+        }
+      },
+      cell(c, cl) {
+        c.strokeStyle = "#2E2E2E"; c.lineWidth = 2; c.strokeRect(cl.x, cl.y, cl.w, cl.h);
+        scrim(c, cl.x + 12, cl.y + cl.h - 54, 200, 42, 6, "#000000", 0.6);
+        c.fillStyle = "#FFB066";
+        c.font = 'bold 26px "Courier New", monospace'; c.textAlign = "left";
+        c.fillText("24 12 '26", cl.x + 24, cl.y + cl.h - 26);
+      },
+      fg(c, W, H, hy, fy) {
+        textWithScrim(c, "KODAK 400 — WEDDING DAY", W / 2, hy + 8,
+          'bold 22px "Courier New", monospace', "#F2E7C4", "#0D0D0D", 0.9, 18, 0);
+      }
+    },
+    {
+      id: "magazine", nama: "Magazine Cover", kat: "kekinian", radius: 0, padT: 180, padB: 100,
+      bg(c, W, H) { c.fillStyle = "#FDFCF9"; c.fillRect(0, 0, W, H); },
+      cell(c, cl) {
+        c.strokeStyle = "rgba(30,28,25,0.22)"; c.lineWidth = 2;
+        c.strokeRect(cl.x, cl.y, cl.w, cl.h);
+      },
+      fg(c, W, H, hy, fy) {
+        c.textAlign = "left"; c.fillStyle = "#16140F";
+        c.font = '700 56px "Cormorant Garamond", serif';
+        c.fillText("Irsyaadul & Refalina", 48, hy + 4);
+        c.font = '600 22px Montserrat, sans-serif'; c.fillStyle = "#7A5E30";
+        c.fillText("THE WEDDING EDITION — VOL. 01", 50, hy + 44);
+        let bx = 48;
+        c.fillStyle = "#16140F";
+        while (bx < 240) {
+          const w = 2 + prand(bx) * 7;
+          c.fillRect(bx, fy - 22, w, 40); bx += w + 2 + prand(bx + 1) * 5;
+        }
+        c.font = '500 22px Montserrat, sans-serif';
+        c.fillText("24.12.2026", 256, fy + 6);
+      }
+    },
+    {
+      id: "arch", nama: "Wedding Arch", kat: "pernikahan", radius: 20, padT: 260, padB: 84,
+      bg(c, W, H) { c.fillStyle = "#FBF7EC"; c.fillRect(0, 0, W, H); },
+      cell(c, cl) {
+        c.strokeStyle = "rgba(122,94,48,0.8)"; c.lineWidth = 3;
+        roundedPath(c, cl.x, cl.y, cl.w, cl.h, 20); c.stroke();
+      },
+      fg(c, W, H, hy, fy) {
+        const cx = W / 2, cy = hy - 20;
+        c.strokeStyle = "#B08D4F"; c.lineWidth = 6;
+        c.beginPath(); c.arc(cx, cy, 66, Math.PI, 0); c.stroke();
+        c.strokeStyle = "rgba(176,141,79,0.45)"; c.lineWidth = 2.5;
+        c.beginPath(); c.arc(cx, cy, 78, Math.PI, 0); c.stroke();
+        c.lineWidth = 5; c.strokeStyle = "#8A6A34";
+        c.beginPath(); c.arc(cx - 16, cy + 62, 15, 0, Math.PI * 2); c.stroke();
+        c.beginPath(); c.arc(cx + 16, cy + 62, 15, 0, Math.PI * 2); c.stroke();
+        pbFlower(c, cx - 66, cy, 15, "#E58BA6", "#B8862E");
+        pbFlower(c, cx + 66, cy, 15, "#D46A8A", "#F5D7E0");
+        pbFlower(c, cx, cy - 68, 13, "#F4B8C9", "#B8862E");
+        textWithScrim(c, "Happily Ever After", cx, cy + 128,
+          'italic 700 44px "Cormorant Garamond", serif', "#7A5320", "#FBF7EC", 0.92, 22, 0);
+      }
+    },
+    {
+      id: "korean", nama: "Korean Studio", kat: "kekinian", radius: 30, padT: 80, padB: 80,
+      bg(c, W, H) {
+        c.fillStyle = "#F6F1E6"; c.fillRect(0, 0, W, H);
+        c.fillStyle = "rgba(122,94,48,0.14)";
+        for (let i = 0; i < 70; i++) {
+          c.beginPath();
+          c.arc(prand(i) * W, prand(i + 99) * H, 3.5, 0, Math.PI * 2);
+          c.fill();
+        }
+      },
+      cell(c, cl, i) {
+        c.strokeStyle = "#FFFFFF"; c.lineWidth = 12;
+        roundedPath(c, cl.x - 7, cl.y - 7, cl.w + 14, cl.h + 14, 34); c.stroke();
+        c.strokeStyle = "#A34D63"; c.lineWidth = 4;
+        c.beginPath(); c.arc(cl.x + 58, cl.y + 58, 32, 0, Math.PI * 2); c.stroke();
+        c.fillStyle = "#A34D63"; c.textAlign = "center";
+        c.font = '700 24px Montserrat, sans-serif';
+        c.fillText(i % 2 ? "REC" : "♡", cl.x + 58, cl.y + 67);
+      },
+      fg(c, W, H, hy, fy) {
+        textWithScrim(c, "our best days", W / 2, fy + 8,
+          '400 32px Montserrat, sans-serif', "#54493F", "#F6F1E6", 0.94, 24, 0);
+      }
+    },
+    {
+      id: "neon", nama: "Neon Party", kat: "gaya-gayaan", radius: 14, padT: 110, padB: 90,
+      bg(c, W, H) {
+        c.fillStyle = "#100C1C"; c.fillRect(0, 0, W, H);
+        const cols = ["#FF6EC7", "#4EF0E0", "#FFD166", "#9D7BFF"];
+        for (let i = 0; i < 100; i++) {
+          c.fillStyle = cols[i % 4];
+          c.globalAlpha = 0.5 + prand(i) * 0.5;
+          c.beginPath();
+          c.arc(prand(i * 3) * W, prand(i * 7) * H, 3 + prand(i) * 4.5, 0, Math.PI * 2);
+          c.fill();
+        }
+        c.globalAlpha = 1;
+      },
+      cell(c, cl, i) {
+        c.strokeStyle = i % 2 ? "#FF6EC7" : "#4EF0E0";
+        c.lineWidth = 7; c.shadowColor = c.strokeStyle; c.shadowBlur = 26;
+        roundedPath(c, cl.x - 9, cl.y - 9, cl.w + 18, cl.h + 18, 18); c.stroke();
+        c.shadowBlur = 0;
+      },
+      fg(c, W, H, hy, fy) {
+        c.textAlign = "center";
+        c.shadowColor = "#FF6EC7"; c.shadowBlur = 34;
+        c.fillStyle = "#FFE3F2"; c.font = '800 64px Montserrat, sans-serif';
+        c.fillText("PARTY MODE", W / 2, hy + 14);
+        c.shadowColor = "#4EF0E0";
+        c.fillStyle = "#DAFFFB"; c.font = '400 34px Montserrat, sans-serif';
+        c.fillText("ON : 24.12.26", W / 2, fy + 10);
+        c.shadowBlur = 0;
+      }
+    },
+    {
+      id: "retro", nama: "Retro 90s", kat: "gaya-gayaan", radius: 0, padT: 110, padB: 90,
+      bg(c, W, H) {
+        const g = c.createLinearGradient(0, 0, W, H);
+        g.addColorStop(0, "#F5BFCF"); g.addColorStop(0.5, "#F9D9B4"); g.addColorStop(1, "#BFE3D2");
+        c.fillStyle = g; c.fillRect(0, 0, W, H);
+        for (let i = 0; i < 8; i++) {
+          const x = prand(i * 11) * W, y = prand(i * 17) * H;
+          c.fillStyle = ["#C05E78", "#C98F22", "#4F9276"][i % 3];
+          for (let p = 0; p < 5; p++) {
+            c.beginPath();
+            c.ellipse(x + 20 * Math.cos(p * 1.256), y + 20 * Math.sin(p * 1.256), 11, 11, 0, 0, Math.PI * 2);
+            c.fill();
+          }
+          c.fillStyle = "#FFFDF8";
+          c.beginPath(); c.arc(x, y, 9, 0, Math.PI * 2); c.fill();
+        }
+      },
+      cell(c, cl) {
+        c.fillStyle = "rgba(255,253,248,0.95)";
+        c.fillRect(cl.x - 12, cl.y - 12, cl.w + 24, cl.h + 24);
+        c.strokeStyle = "#C05E78"; c.lineWidth = 5; c.strokeRect(cl.x - 12, cl.y - 12, cl.w + 24, cl.h + 24);
+      },
+      fg(c, W, H, hy, fy) {
+        textWithScrim(c, "X O   X O", W / 2, hy + 10,
+          '700 58px "Courier New", monospace', "#8E3E54", "#FFF6EC", 0.94, 22, 0);
+        textWithScrim(c, "~ so in love ~", W / 2, fy + 8,
+          'italic 700 38px "Courier New", monospace', "#8E3E54", "#FFF6EC", 0.94, 18, 0);
+      }
+    }
+  ];
+
+  function pbRender() {
+    const st = PB_STYLES.find(s => s.id === PB.style);
+    const L = pbLayout(PB.count, st.padT || 0, st.padB || 0);
+    photoCanvas.width = L.W; photoCanvas.height = L.H;
+    pctx.clearRect(0, 0, L.W, L.H);
+
+    const hdrY = 6 + (44 + (st.padT || 0)) / 2;
+    const ftrY = L.H - 26 - (44 + (st.padB || 0)) / 2 + 20;
+
+    st.bg(pctx, L.W, L.H);
+    L.cells.forEach((cl, i) => {
+      if (st.full) {
+        st.full(pctx, cl, i, PB.slots[i]);
+      } else {
+        st.cell(pctx, cl, i);
+        if (PB.slots[i]) {
+          drawCover(pctx, PB.slots[i].img, cl.x, cl.y, cl.w, cl.h, st.radius || 0);
+        } else {
+          pctx.fillStyle = "rgba(122,94,48,0.07)";
+          pctx.fillRect(cl.x, cl.y, cl.w, cl.h);
+          pctx.fillStyle = "rgba(122,94,48,0.4)";
+          pctx.font = '200 120px Montserrat, sans-serif';
+          pctx.textAlign = "center";
+          pctx.fillText("+", cl.x + cl.w / 2, cl.y + cl.h / 2 + 42);
+        }
+      }
+    });
+    st.fg(pctx, L.W, L.H, hdrY, ftrY);
+
+    const ada = PB.slots.some(s => s);
+    document.getElementById("pbActions").style.display = ada ? "flex" : "none";
+  }
+
+  function pbRenderPreview(st, mini, mw, mh) {
+    const L = pbLayout(1, st.padT || 0, st.padB || 0);
+    const scale = Math.min(mw / L.W, mh / L.H);
+    mini.width = L.W * scale; mini.height = L.H * scale;
+    const c = mini.getContext("2d");
+    c.scale(scale, scale);
+    const hdrY = 6 + (44 + (st.padT || 0)) / 2;
+    const ftrY = L.H - 26 - (44 + (st.padB || 0)) / 2 + 20;
+    st.bg(c, L.W, L.H);
+    const cl = L.cells[0];
+    if (st.full) st.full(c, cl, 0, null);
+    else {
+      st.cell(c, cl, 0);
+      c.fillStyle = "#E4DECF";
+      c.fillRect(cl.x, cl.y, cl.w, cl.h);
+      c.fillStyle = "rgba(122,94,48,0.4)";
+      c.font = '200 120px Montserrat, sans-serif'; c.textAlign = "center";
+      c.fillText("+", cl.x + cl.w / 2, cl.y + cl.h / 2 + 40);
+    }
+    st.fg(c, L.W, L.H, hdrY, ftrY);
+  }
+
+  function pbBuildStyles() {
+    const wrap = document.getElementById("pbStyles");
+    wrap.innerHTML = "";
+    PB_STYLES.forEach(st => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "pb-style" + (st.id === PB.style ? " on" : "");
+      btn.dataset.style = st.id;
+      const mini = document.createElement("canvas");
+      mini.className = "pb-style-canvas";
+      btn.appendChild(mini);
+      const lbl = document.createElement("span");
+      lbl.textContent = st.nama;
+      btn.appendChild(lbl);
+      pbRenderPreview(st, mini, 120, 150);
+      btn.addEventListener("click", () => {
+        PB.style = st.id;
+        document.getElementById("pbStyleName").textContent = "— " + st.nama;
+        wrap.querySelectorAll(".pb-style").forEach(b => b.classList.toggle("on", b.dataset.style === st.id));
+        pbRender();
+      });
+      wrap.appendChild(btn);
+    });
+    document.getElementById("pbStyleName").textContent = "— " + PB_STYLES.find(s => s.id === PB.style).nama;
+  }
+
+  function pbBuildSlots() {
+    const wrap = document.getElementById("pbSlots");
+    wrap.innerHTML = "";
+    for (let i = 0; i < PB.count; i++) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "pb-slot" + (PB.slots[i] ? " filled" : "");
+      b.dataset.i = i;
+      
+      if (PB.slots[i]) {
+        b.style.backgroundImage = `url(${PB.slots[i].url})`;
+        b.innerHTML = `<span>Foto ${i + 1} — ganti</span>
+                       <button type="button" class="pb-remove" onclick="removePhoto(event, ${i})">&times;</button>`;
+      } else {
+        b.innerHTML = `<span>+ Foto ${i + 1}</span>`;
+      }
+      
+      b.addEventListener("click", (e) => {
+        if (e.target.classList.contains('pb-remove')) return;
+        pbPending = i;
+        const pick = document.getElementById("pbPick");
+        pick.value = "";
+        if (pbMode === "kamera") pick.setAttribute("capture", "environment");
+        else pick.removeAttribute("capture");
+        pick.click();
+      });
+      wrap.appendChild(b);
+    }
+  }
+
+  window.removePhoto = function(e, index) {
+    e.stopPropagation();
+    PB.slots[index] = null;
+    pbBuildSlots();
+    pbRender();
+  }
+
+  function pbSetCount(n) {
+    PB.count = n;
+    PB.slots = PB.slots.slice(0, n);
+    while (PB.slots.length < n) PB.slots.push(null);
+    document.querySelectorAll("#pbCount button").forEach(b =>
+      b.classList.toggle("on", parseInt(b.dataset.n) === n));
+    pbBuildSlots();
+    pbRender();
+  }
+
+  document.querySelectorAll("#pbCount button").forEach(b =>
+    b.addEventListener("click", () => pbSetCount(parseInt(b.dataset.n))));
+
+  document.querySelectorAll("#pbMode button").forEach(b =>
+    b.addEventListener("click", () => {
+      pbMode = b.dataset.m;
+      document.querySelectorAll("#pbMode button").forEach(x =>
+        x.classList.toggle("on", x === b));
+    }));
+
+  function pbLoadFile(file, index) {
+    if (!file || !file.type.startsWith("image/")) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        PB.slots[index] = { img, url: ev.target.result };
+        pbBuildSlots();
+        pbRender();
+        const next = PB.slots.findIndex((s, i) => i > index && !s);
+        const firstEmpty = PB.slots.findIndex(s => !s);
+        const lanjut = next !== -1 ? next : firstEmpty;
+        if (lanjut !== -1) {
+          pbPending = lanjut;
+          setTimeout(() => {
+            const pick = document.getElementById("pbPick");
+            if (pbMode === "kamera") pick.setAttribute("capture", "environment");
+            else pick.removeAttribute("capture");
+            pick.click();
+          }, 250);
+        }
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  document.getElementById("pbPick").addEventListener("change", (e) => {
+    if (pbPending >= 0) pbLoadFile(e.target.files[0], pbPending);
+  });
+
+  document.getElementById("pbPickMulti").addEventListener("change", (e) => {
+    const files = Array.from(e.target.files).filter(f => f.type.startsWith("image/"));
+    let idx = PB.slots.findIndex(s => !s);
+    for (const f of files) {
+      if (idx === -1 || idx >= PB.count) break;
+      const cur = idx;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          PB.slots[cur] = { img, url: ev.target.result };
+          pbBuildSlots();
+          pbRender();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(f);
+      idx = PB.slots.findIndex((s, i) => i > cur && !s);
+    }
+  });
+
+  while (PB.slots.length < PB.count) PB.slots.push(null);
+  pbBuildStyles();
+  pbBuildSlots();
+  pbRender();
+
+  document.getElementById("downloadBtn").addEventListener("click", () => {
+    const a = document.createElement("a");
+    a.download = "photobooth-irsyaad-refalina.png";
+    a.href = photoCanvas.toDataURL("image/png");
+    a.click();
+  });
+
+  document.getElementById("shareBtn").addEventListener("click", () => {
+    photoCanvas.toBlob(async (blob) => {
+      const file = new File([blob], "photobooth.png", { type: "image/png" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: "Wedding Photobooth" });
+      } else {
+        alert("Fitur share tidak didukung di browser ini. Silakan download lalu share manual.");
+      }
+    });
+  });
+
+  // ==========================================
+  // LOGIKA UPLOAD DOORPRIZE & GALERI (MARQUEE 3 BARIS)
+  // ==========================================
+  const upForm = document.getElementById("uploadForm");
+  const track1 = document.getElementById("track1");
+  const track2 = document.getElementById("track2");
+  const track3 = document.getElementById("track3");
+
+  window.openLightbox = function(url, nama, kategori, audioUrl) {
+    document.getElementById("lightboxImg").src = url;
+    document.getElementById("lightboxInfo").innerHTML = `<b>${nama}</b><br><span style="font-size:0.8rem; opacity:0.8; text-transform:capitalize;">${kategori.replace(/_/g, ' ')}</span>`;
+    const au = document.getElementById("lightboxAudio");
+    if (au) {
+      if (audioUrl) { au.src = audioUrl; au.style.display = "block"; }
+      else { au.pause(); au.removeAttribute("src"); au.style.display = "none"; }
+    }
+    document.getElementById("lightbox").classList.add("active");
+  }
+
+  window.closeLightbox = function() {
+    const au = document.getElementById("lightboxAudio");
+    if (au) au.pause();
+    document.getElementById("lightbox").classList.remove("active");
+  }
+
+  async function loadGallery() {
+    const { data, error } = await supabaseClient
+      .from("gallery").select("*").order("is_winner", { ascending: false }).order("created_at", { ascending: false });
+    
+    if (error) { console.error(error); return; }
+    
+    if (!data || data.length === 0) {
+      track1.innerHTML = '<p style="color:#888; font-size:0.9rem;">Belum ada foto.</p>';
+      track2.innerHTML = '';
+      track3.innerHTML = '';
+      return;
+    }
+
+    // Acak urutan data (Shuffle) agar baris 1, 2, 3 isinya berbeda-beda
+    const shuffled = [...data].sort(() => Math.random() - 0.5);
+
+    // Fungsi bantu membuat HTML foto
+    const createPhotoHTML = (item) => {
+      let badge = item.is_winner ? `<div class="badge-winner">🏆 Pemenang</div>` : "";
+      let voiceBadge = item.audio_url ? `<div class="badge-voice">Pesan Suara</div>` : "";
+      let catLabel = item.kategori.replace(/_/g, ' ');
+      const safeNama = String(item.nama == null ? "" : item.nama).replace(/'/g, "\\'");
+      const safeKat = String(item.kategori == null ? "" : item.kategori).replace(/'/g, "\\'");
+      const audioArg = item.audio_url ? `'${item.audio_url}'` : 'null';
+      return `
+        <div class="gallery-item" onclick="openLightbox('${item.image_url}', '${safeNama}', '${safeKat}', ${audioArg})">
+          ${badge}
+          ${voiceBadge}
+          <img src="${item.image_url}" alt="${item.nama}" loading="lazy">
+          <div class="gallery-info">
+            <span class="gallery-name">${item.nama}</span>
+            <span class="gallery-cat">${catLabel}</span>
+          </div>
+        </div>
+      `;
+    };
+
+    // Isi Baris 1 (Semua Foto)
+    let html1 = "";
+    const loop1 = [...data, ...data]; // Duplikasi untuk loop seamless
+    loop1.forEach(item => html1 += createPhotoHTML(item));
+    track1.innerHTML = html1;
+
+    // Isi Baris 2 (Foto Acak)
+    let html2 = "";
+    const loop2 = [...shuffled, ...shuffled];
+    loop2.forEach(item => html2 += createPhotoHTML(item));
+    track2.innerHTML = html2;
+
+    // Isi Baris 3 (Foto Acak, dibalik urutannya)
+    let html3 = "";
+    const reversed = [...data].reverse();
+    const loop3 = [...reversed, ...reversed];
+    loop3.forEach(item => html3 += createPhotoHTML(item));
+    track3.innerHTML = html3;
+    
+    // Atur durasi animasi (makin banyak foto, makin lama durasinya agar kecepatan konstan & lambat)
+    const baseSpeed = 10; // detik per foto (diperlambat)
+    track1.style.animationDuration = `${data.length * baseSpeed}s`;
+    track2.style.animationDuration = `${data.length * baseSpeed + 5}s`; // Sedikit beda agar tidak monoton
+    track3.style.animationDuration = `${data.length * baseSpeed + 10}s`;
+  }
+
+  upForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById("upBtn");
+    const msg = document.getElementById("upMsg");
+    const nama = document.getElementById("upNama").value.trim();
+    const kategori = document.getElementById("upKategori").value;
+    const fileInput = document.getElementById("upFile");
+    const file = (fileInput.files && fileInput.files[0]) || window.PBUploadFile || null;
+
+    if (!file) {
+      msg.style.color = "red"; msg.textContent = "Pilih foto terlebih dahulu."; return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      msg.style.color = "red"; msg.textContent = "Ukuran foto maksimal 5MB!"; return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = "Mengunggah...";
+    msg.style.color = "var(--gold-dark)"; msg.textContent = "Sedang memproses foto...";
+
+    try {
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`;
+      
+      const { error: uploadError } = await supabaseClient.storage
+        .from("doorprize").upload(fileName, file);
+      
+      if (uploadError) throw uploadError;
+
+      const { data: publicUrlData } = supabaseClient.storage
+        .from("doorprize").getPublicUrl(fileName);
+
+      let audioUrl = null;
+      let audioNote = "";
+      const voiceBlob = window.PBVoice ? window.PBVoice.getBlob() : null;
+      if (voiceBlob) {
+        msg.style.color = "var(--gold-dark)";
+        msg.textContent = "Mengunggah pesan suara...";
+        const aExt = window.PBVoice.getExt();
+        const aName = `voice_${Date.now()}_${Math.random().toString(36).substring(7)}.${aExt}`;
+        const { error: audioErr } = await supabaseClient.storage
+          .from("doorprize").upload(aName, voiceBlob, { contentType: voiceBlob.type || "audio/webm" });
+        if (audioErr) {
+          console.warn("Gagal upload pesan suara:", audioErr);
+          audioNote = " (pesan suara gagal diunggah)";
+        } else {
+          const { data: audioData } = supabaseClient.storage
+            .from("doorprize").getPublicUrl(aName);
+          audioUrl = audioData.publicUrl;
+        }
+      }
+
+      const payload = { nama: nama, kategori: kategori, image_url: publicUrlData.publicUrl };
+      if (audioUrl) payload.audio_url = audioUrl;
+      let { error: dbError } = await supabaseClient.from("gallery").insert(payload);
+
+      if (dbError && audioUrl) {
+        console.warn("Gagal menyimpan audio_url, mencoba tanpa audio:", dbError);
+        const retry = await supabaseClient.from("gallery").insert({
+          nama: nama, kategori: kategori, image_url: publicUrlData.publicUrl
+        });
+        dbError = retry.error;
+        audioUrl = null;
+        audioNote = " (pesan suara tidak tersimpan, kolom audio_url belum tersedia)";
+      }
+
+      if (dbError) throw dbError;
+
+      msg.style.color = "green";
+      msg.textContent = audioUrl
+        ? "Berhasil! Foto & pesan suara kamu sudah masuk galeri."
+        : "Berhasil! Foto kamu sudah masuk galeri." + audioNote;
+      upForm.reset();
+      if (window.PBVoice) window.PBVoice.reset();
+      window.PBUploadFile = null;
+      const pbPreview = document.getElementById("upPhotoboothPreview");
+      if (pbPreview) pbPreview.style.display = "none";
+      loadGallery(); 
+    } catch (err) {
+      console.error(err);
+      msg.style.color = "red"; msg.textContent = "Gagal upload: " + err.message;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Upload & Ikut Doorprize";
+    }
+  });
+
+  loadGallery();
+
+  supabaseClient.channel("gallery-rt")
+    .on("postgres_changes", { event: "*", schema: "public", table: "gallery" }, () => loadGallery())
+    .subscribe();
+
+  // ============================================================
+  // LIVE CAMERA PREVIEW DI DALAM FRAME TERPILIH
+  // ============================================================
+  (function () {
+    const live = document.getElementById("pbLive");
+    const liveCanvas = document.getElementById("pbLiveCanvas");
+    const liveMsg = document.getElementById("pbLiveMsg");
+    const btnClose = document.getElementById("pbLiveClose");
+    const btnFlip = document.getElementById("pbLiveFlip");
+    const btnShot = document.getElementById("pbLiveShot");
+    if (!live || !liveCanvas || !window.navigator.mediaDevices) return;
+
+    const liveVideo = document.createElement("video");
+    liveVideo.muted = true;
+    liveVideo.autoplay = true;
+    liveVideo.setAttribute("playsinline", "");
+    liveVideo.setAttribute("webkit-playsinline", "");
+    liveVideo.style.cssText = "position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none;";
+    document.body.appendChild(liveVideo);
+
+    const frameCanvas = document.createElement("canvas");
+    const fctx = frameCanvas.getContext("2d");
+
+    let stream = null, raf = 0, target = -1, active = false;
+    let facing = "user", mirrored = true;
+
+    function stopTracks() {
+      if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
+      liveVideo.srcObject = null;
+    }
+
+    function stopLive() {
+      active = false;
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      stopTracks();
+      live.classList.remove("active");
+    }
+
+    function paintLive() {
+      if (!active) return;
+      const st = PB_STYLES.find(function (s) { return s.id === PB.style; }) || PB_STYLES[0];
+      const L = pbLayout(PB.count, st.padT || 0, st.padB || 0);
+      if (liveCanvas.width !== L.W || liveCanvas.height !== L.H) {
+        liveCanvas.width = L.W; liveCanvas.height = L.H;
+      }
+      const c = liveCanvas.getContext("2d");
+      c.clearRect(0, 0, L.W, L.H);
+
+      const hdrY = 6 + (44 + (st.padT || 0)) / 2;
+      const ftrY = L.H - 26 - (44 + (st.padB || 0)) / 2 + 20;
+      const ready = !!liveVideo.videoWidth;
+
+      if (ready) {
+        const vw = liveVideo.videoWidth, vh = liveVideo.videoHeight;
+        const sc = Math.min(1, 720 / Math.max(vw, vh));
+        const fw = Math.max(1, Math.round(vw * sc)), fh = Math.max(1, Math.round(vh * sc));
+        if (frameCanvas.width !== fw || frameCanvas.height !== fh) { frameCanvas.width = fw; frameCanvas.height = fh; }
+        fctx.save();
+        if (mirrored) { fctx.translate(fw, 0); fctx.scale(-1, 1); }
+        fctx.drawImage(liveVideo, 0, 0, fw, fh);
+        fctx.restore();
+      }
+
+      st.bg(c, L.W, L.H);
+      L.cells.forEach(function (cl, i) {
+        const isLive = (i === target && ready);
+        if (st.full) {
+          st.full(c, cl, i, isLive ? { img: frameCanvas } : PB.slots[i]);
+        } else {
+          st.cell(c, cl, i);
+          if (isLive) {
+            drawCover(c, frameCanvas, cl.x, cl.y, cl.w, cl.h, st.radius || 0);
+          } else if (PB.slots[i]) {
+            drawCover(c, PB.slots[i].img, cl.x, cl.y, cl.w, cl.h, st.radius || 0);
+          } else {
+            c.fillStyle = "rgba(122,94,48,0.07)";
+            c.fillRect(cl.x, cl.y, cl.w, cl.h);
+            c.fillStyle = "rgba(122,94,48,0.4)";
+            c.font = '200 120px Montserrat, sans-serif';
+            c.textAlign = "center";
+            c.fillText("+", cl.x + cl.w / 2, cl.y + cl.h / 2 + 42);
+          }
+        }
+      });
+      st.fg(c, L.W, L.H, hdrY, ftrY);
+
+      c.save();
+      c.fillStyle = "rgba(217,83,79,0.92)";
+      c.beginPath(); c.arc(30, 30, 9, 0, Math.PI * 2); c.fill();
+      c.fillStyle = "#fff";
+      c.font = '600 18px Montserrat, sans-serif';
+      c.textAlign = "left";
+      c.fillText("LIVE", 48, 37);
+      c.restore();
+
+      raf = requestAnimationFrame(paintLive);
+    }
+
+    async function startStream() {
+      stopTracks();
+      liveMsg.textContent = "Menyalakan kamera...";
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 1280 } }
+        });
+        if (!active) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; return; }
+        liveVideo.srcObject = stream;
+        const track = stream.getVideoTracks()[0];
+        if (track && track.getSettings) {
+          const cfg = track.getSettings();
+          if (cfg.facingMode) facing = cfg.facingMode;
+        }
+        mirrored = (facing === "user");
+        liveVideo.onloadedmetadata = function () {
+          const p = liveVideo.play();
+          if (p && p.then) {
+            p.then(function () { liveMsg.textContent = ""; if (active && !raf) raf = requestAnimationFrame(paintLive); })
+             .catch(function () { liveMsg.textContent = "Preview tertunda. Tekan Ambil Foto untuk mencoba."; });
+          } else {
+            liveMsg.textContent = "";
+            if (active && !raf) raf = requestAnimationFrame(paintLive);
+          }
+        };
+      } catch (err) {
+        liveMsg.textContent = "Tidak bisa mengakses kamera: " + (err && err.message ? err.message : err) + ". Gunakan mode Galeri.";
+      }
+    }
+
+    function openLive(idx, keepFacing) {
+      if (!keepFacing) facing = "user";
+      if (!live.classList.contains("active")) live.classList.add("active");
+      target = idx;
+      active = true;
+      startStream();
+    }
+
+    function capture() {
+      if (!liveVideo.videoWidth) { liveMsg.textContent = "Kamera belum siap. Tunggu sebentar lalu coba lagi."; return; }
+      const w = liveVideo.videoWidth, h = liveVideo.videoHeight;
+      const tmp = document.createElement("canvas");
+      tmp.width = w; tmp.height = h;
+      const tc = tmp.getContext("2d");
+      if (mirrored) { tc.translate(w, 0); tc.scale(-1, 1); }
+      tc.drawImage(liveVideo, 0, 0, w, h);
+      let url;
+      try { url = tmp.toDataURL("image/jpeg", 0.92); }
+      catch (err) { liveMsg.textContent = "Gagal mengambil foto."; return; }
+      const img = new Image();
+      img.onload = function () {
+        PB.slots[target] = { img: img, url: url };
+        pbBuildSlots();
+        pbRender();
+        const idx = target;
+        stopLive();
+        const next = PB.slots.findIndex(function (s, i) { return i > idx && !s; });
+        const first = PB.slots.findIndex(function (s) { return !s; });
+        const lanjut = next !== -1 ? next : first;
+        if (lanjut !== -1) setTimeout(function () { openLive(lanjut, true); }, 320);
+      };
+      img.src = url;
+    }
+
+    btnClose.addEventListener("click", stopLive);
+    btnFlip.addEventListener("click", function () {
+      facing = (facing === "user") ? "environment" : "user";
+      startStream();
+    });
+    btnShot.addEventListener("click", capture);
+
+    // Tangkap klik slot saat mode Kamera, sebelum handler lama membuka file picker.
+    const slotsWrap = document.getElementById("pbSlots");
+    if (slotsWrap) {
+      slotsWrap.addEventListener("click", function (e) {
+        if (pbMode !== "kamera") return;
+        const slot = e.target.closest ? e.target.closest(".pb-slot") : null;
+        if (!slot) return;
+        if (e.target.closest && e.target.closest(".pb-remove")) return;
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        openLive(Number(slot.dataset.i));
+      }, true);
+    }
+  })();
+
+  // ============================================================
+  // REKAMAN SUARA OPSIONAL UNTUK DOORPRIZE
+  // ============================================================
+  (function () {
+    const btn = document.getElementById("pbRecBtn");
+    if (!btn) return;
+    const timerEl = document.getElementById("pbVoiceTimer");
+    const preview = document.getElementById("pbVoicePreview");
+    const delBtn = document.getElementById("pbVoiceDelete");
+    const msg = document.getElementById("pbVoiceMsg");
+
+    let recorder = null, stream = null, chunks = [], blob = null, objUrl = null, timer = null, startedAt = 0, discard = false;
+    const MAX = 60;
+    const RED = "#d9534f";
+    const GREEN = "#8A9A7B";
+
+    function two(n) { return n < 10 ? "0" + n : String(n); }
+    function fmt(sec) { return two(Math.floor(sec / 60)) + ":" + two(sec % 60); }
+
+    function stopStream() {
+      if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
+    }
+
+    function reset() {
+      discard = true;
+      if (timer) { clearInterval(timer); timer = null; }
+      if (recorder && recorder.state === "recording") { try { recorder.stop(); } catch (e) {} }
+      stopStream();
+      recorder = null;
+      chunks = [];
+      blob = null;
+      if (objUrl) { URL.revokeObjectURL(objUrl); objUrl = null; }
+      preview.pause();
+      preview.hidden = true;
+      preview.removeAttribute("src");
+      delBtn.hidden = true;
+      timerEl.textContent = "00:00";
+      btn.textContent = "Mulai Rekam";
+      btn.classList.remove("rec");
+      msg.style.color = RED;
+      msg.textContent = "";
+    }
+
+    function finishUi() {
+      if (timer) { clearInterval(timer); timer = null; }
+      stopStream();
+      btn.textContent = "Rekam Ulang";
+      btn.classList.remove("rec");
+    }
+
+    async function start() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
+        msg.style.color = RED;
+        msg.textContent = "Browser ini belum mendukung rekaman suara. Anda tetap bisa upload foto tanpa pesan suara.";
+        return;
+      }
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        chunks = [];
+        discard = false;
+        let mime = "";
+        if (MediaRecorder.isTypeSupported) {
+          if (MediaRecorder.isTypeSupported("audio/webm;codecs=opus")) mime = "audio/webm;codecs=opus";
+          else if (MediaRecorder.isTypeSupported("audio/webm")) mime = "audio/webm";
+          else if (MediaRecorder.isTypeSupported("audio/mp4")) mime = "audio/mp4";
+        }
+        const rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+        recorder = rec;
+        rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+        rec.onstop = function () {
+          finishUi();
+          if (discard) { discard = false; return; }
+          if (!chunks.length) { msg.style.color = RED; msg.textContent = "Rekaman kosong. Coba lagi."; return; }
+          blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
+          if (objUrl) URL.revokeObjectURL(objUrl);
+          objUrl = URL.createObjectURL(blob);
+          preview.src = objUrl;
+          preview.hidden = false;
+          delBtn.hidden = false;
+          msg.style.color = GREEN;
+          msg.textContent = "Rekaman siap. Putar untuk memeriksa, atau tekan Hapus untuk membatalkan.";
+        };
+        rec.start();
+        startedAt = Date.now();
+        timerEl.textContent = "00:00";
+        btn.textContent = "Stop";
+        btn.classList.add("rec");
+        msg.style.color = RED;
+        msg.textContent = "Sedang merekam...";
+        timer = setInterval(function () {
+          const sec = Math.floor((Date.now() - startedAt) / 1000);
+          timerEl.textContent = fmt(sec);
+          if (sec >= MAX) {
+            msg.textContent = "Batas 60 detik tercapai. Rekaman dihentikan.";
+            if (rec.state === "recording") rec.stop();
+          }
+        }, 200);
+      } catch (err) {
+        stopStream();
+        msg.style.color = RED;
+        msg.textContent = "Gagal mengakses mikrofon: " + (err && err.message ? err.message : err);
+      }
+    }
+
+    btn.addEventListener("click", function () {
+      if (recorder && recorder.state === "recording") { recorder.stop(); }
+      else if (blob) { reset(); start(); }
+      else { start(); }
+    });
+    delBtn.addEventListener("click", reset);
+
+    window.PBVoice = {
+      getBlob: function () { return blob; },
+      getExt: function () {
+        const t = (blob && blob.type) || "";
+        if (t.indexOf("mp4") >= 0) return "m4a";
+        if (t.indexOf("ogg") >= 0) return "ogg";
+        if (t.indexOf("wav") >= 0) return "wav";
+        return "webm";
+      },
+      reset: reset
+    };
+  })();
+
+  // Petunjuk singkat saat mode Kamera dipilih
+  (function () {
+    const modeWrap = document.getElementById("pbMode");
+    if (!modeWrap) return;
+    const note = document.createElement("p");
+    note.id = "pbCameraNote";
+    note.style.cssText = "font-size:0.72rem; color:var(--text-muted); margin:8px 0 0; display:none;";
+    note.textContent = "Mode kamera: ketuk salah satu slot untuk membuka kamera live dan melihat preview di dalam frame.";
+    modeWrap.parentNode.insertBefore(note, modeWrap.nextSibling);
+    function sync() { note.style.display = (pbMode === "kamera") ? "block" : "none"; }
+    modeWrap.addEventListener("click", function () { setTimeout(sync, 0); });
+    sync();
+  })();
+
+  // ============================================================
+  // POPUP PHOTOBOOTH: PILIH MODEL FRAME DI HALAMAN -> SUBMIT
+  // ============================================================
+  (function () {
+    const flow = document.getElementById("pbFlow");
+    if (!flow) return;
+
+    const closeBtn = document.getElementById("pbFlowClose");
+    const shootArea = document.getElementById("pbShootArea");
+    const voiceArea = document.getElementById("pbVoiceArea");
+    const statusEl = document.getElementById("pbAutoStatus");
+    const submitBtn = document.getElementById("pbSubmit");
+    const styleGrid = document.getElementById("pbStyles");
+
+    // Pindahkan pengatur jumlah frame, area foto, dan hasil ke popup.
+    const countBox = document.getElementById("pbCount");
+    const countLabel = countBox ? countBox.previousElementSibling : null;
+    const mode = document.getElementById("pbMode");
+    const fotoLabel = mode ? mode.previousElementSibling : null;
+    const slots = document.getElementById("pbSlots");
+    const pick = document.getElementById("pbPick");
+    const pickMulti = document.getElementById("pbPickMulti");
+    const canvasEl = document.getElementById("photoCanvas");
+    const actions = document.getElementById("pbActions");
+    const cameraNote = document.getElementById("pbCameraNote");
+
+    [countLabel, countBox, fotoLabel, mode, cameraNote, slots, pick, pickMulti, canvasEl, actions].forEach(function (el) {
+      if (el) shootArea.appendChild(el);
+    });
+
+    // Pindahkan perekam suara ke popup (disembunyikan sampai semua foto penuh).
+    const voiceBlock = document.querySelector(".pb-voice");
+    if (voiceBlock) {
+      const voiceLabel = voiceBlock.previousElementSibling;
+      if (voiceLabel && voiceLabel.tagName === "LABEL") voiceArea.appendChild(voiceLabel);
+      voiceArea.appendChild(voiceBlock);
+    }
+
+    function setStatus(text, type) {
+      if (!statusEl) return;
+      statusEl.textContent = text || "";
+      statusEl.className = "pb-auto-status" + (type ? " " + type : "");
+    }
+
+    function allFilled() {
+      return PB && PB.slots && PB.slots.length === PB.count && PB.slots.every(function (s) { return !!s; });
+    }
+
+    function openFlow() {
+      if (flow.classList.contains("active")) return;
+      flow.classList.add("active");
+      document.body.style.overflow = "hidden";
+      if (statusEl && !allFilled()) {
+        setStatus("Lengkapi semua slot foto. Setelah penuh, rekam suara (opsional) lalu submit.", "");
+      }
+      setTimeout(function () {
+        if (!flow.classList.contains("active")) return;
+        const liveModal = document.getElementById("pbLive");
+        if (liveModal && liveModal.classList.contains("active")) return;
+        const camBtn = document.querySelector('#pbMode button[data-m="kamera"]');
+        if (camBtn) camBtn.click();
+        const slotBtns = document.querySelectorAll("#pbSlots .pb-slot");
+        for (let i = 0; i < slotBtns.length; i++) {
+          if (!PB.slots[i]) { slotBtns[i].click(); return; }
+        }
+      }, 200);
+    }
+
+    function closeFlow() {
+      flow.classList.remove("active");
+      document.body.style.overflow = "";
+    }
+
+    if (closeBtn) closeBtn.addEventListener("click", closeFlow);
+
+    if (styleGrid) {
+      // Klik model frame di halaman -> buka popup dengan frame tersebut.
+      styleGrid.addEventListener("click", function (e) {
+        const btn = e.target.closest ? e.target.closest(".pb-style") : null;
+        if (!btn) return;
+        setTimeout(openFlow, 0);
+      });
+    }
+
+    let submitBusy = false;
+
+    function canvasBlob() {
+      return new Promise(function (resolve, reject) {
+        photoCanvas.toBlob(function (b) { b ? resolve(b) : reject(new Error("Canvas kosong")); }, "image/png");
+      });
+    }
+
+    function syncUi() {
+      const full = allFilled();
+      if (voiceArea) voiceArea.hidden = !full;
+      if (submitBtn) submitBtn.hidden = !full;
+    }
+
+    async function submitToUploadForm() {
+      if (submitBusy) return;
+      if (!allFilled()) {
+        setStatus("Lengkapi semua slot foto dulu.", "err");
+        return;
+      }
+      submitBusy = true;
+      if (submitBtn) submitBtn.disabled = true;
+      setStatus("Menyiapkan foto & suara untuk form Ikuti Doorprize...", "");
+      try {
+        const blob = await canvasBlob();
+        const file = new File([blob], "photobooth_" + Date.now() + ".png", { type: "image/png" });
+        window.PBUploadFile = file;
+
+        const upFile = document.getElementById("upFile");
+        if (upFile) {
+          try {
+            const dt = new DataTransfer();
+            dt.items.add(file);
+            upFile.files = dt.files;
+          } catch (e) {}
+        }
+
+        const thumb = document.getElementById("upPhotoboothThumb");
+        if (thumb) thumb.src = photoCanvas.toDataURL("image/png");
+        const voiceInfo = document.getElementById("upPhotoboothVoice");
+        if (voiceInfo) {
+          const hasVoice = window.PBVoice && window.PBVoice.getBlob();
+          voiceInfo.textContent = hasVoice ? "Pesan suara terlampir." : "Tanpa pesan suara.";
+        }
+        const previewBox = document.getElementById("upPhotoboothPreview");
+        if (previewBox) previewBox.style.display = "flex";
+
+        setStatus("Foto & suara siap. Lengkapi form Ikuti Doorprize lalu klik Upload & Ikut Doorprize.", "ok");
+        setTimeout(function () {
+          closeFlow();
+          const upNama = document.getElementById("upNama");
+          if (upNama) {
+            upNama.scrollIntoView({ behavior: "smooth", block: "center" });
+            setTimeout(function () { upNama.focus({ preventScroll: true }); }, 500);
+          }
+        }, 700);
+      } catch (err) {
+        console.error(err);
+        setStatus("Gagal menyiapkan foto: " + (err && err.message ? err.message : err), "err");
+      } finally {
+        submitBusy = false;
+        if (submitBtn) submitBtn.disabled = false;
+      }
+    }
+
+    if (submitBtn) submitBtn.addEventListener("click", submitToUploadForm);
+
+    const upFileEl = document.getElementById("upFile");
+    if (upFileEl) {
+      upFileEl.addEventListener("change", function () {
+        if (this.files && this.files.length) {
+          window.PBUploadFile = null;
+          const previewBox = document.getElementById("upPhotoboothPreview");
+          if (previewBox) previewBox.style.display = "none";
+        }
+      });
+    }
+
+    setInterval(syncUi, 500);
+    syncUi();
+  })();
+</script>
+</body>
+</html>

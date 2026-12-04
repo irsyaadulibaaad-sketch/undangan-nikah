@@ -72,10 +72,10 @@
   .badge-winner { position: absolute; top: 10px; right: 10px; background: #FFD700; color: #000; padding: 4px 10px; border-radius: 20px; font-size: 0.6rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; box-shadow: 0 2px 8px rgba(0,0,0,0.3); z-index: 2; }
 
   /* Modal Full Screen */
-  .lightbox { position: fixed; inset: 0; background: rgba(0,0,0,0.9); z-index: 99999; display: none; flex-direction: column; justify-content: center; align-items: center; padding: 20px; }
+  .lightbox { position: fixed; inset: 0; background: rgba(0,0,0,0.9); z-index: 99999; display: none; flex-direction: column; justify-content: flex-start; align-items: center; padding: 56px 20px 24px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
   .lightbox.active { display: flex; }
-  .lightbox-img { max-width: 100%; max-height: 80vh; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
-  .lightbox-info { color: #fff; margin-top: 15px; text-align: center; font-family: var(--font-sans); }
+  .lightbox-img { max-width: 100%; max-height: 70vh; flex-shrink: 0; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+  .lightbox-info { color: #fff; margin-top: 15px; text-align: center; font-family: var(--font-sans); flex-shrink: 0; }
   .lightbox-close { position: absolute; top: 20px; right: 20px; color: #fff; font-size: 30px; cursor: pointer; background: none; border: none; }
 
   .btn-back { display: inline-block; margin-top: 40px; padding: 14px 30px; text-decoration: none; color: var(--gold-dark); border: 1px solid var(--gold-dark); border-radius: 6px; font-size: 0.8rem; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; transition: 0.3s; }
@@ -103,8 +103,15 @@
   #pbFlow .pb-live.active { display: block; }
   #pbFlow .pb-live-card { max-width: 100%; max-height: none; background: transparent; border-radius: 0; padding: 0; box-shadow: none; overflow: visible; gap: 8px; }
   #pbFlow .pb-live-head { display: none; }
-  #pbFlow .pb-live-canvas { max-height: 52vh; }
+  #pbFlow .pb-live-canvas { width: auto; height: auto; max-width: 100%; max-height: 52vh; }
   #pbGalleryBtn { width: 100%; margin-top: 10px; }
+  .pb-live-stage, .pb-canvas-stage { position: relative; width: fit-content; max-width: 100%; margin: 0 auto; }
+  .pb-canvas-stage { margin: 20px auto 0; }
+  #photoCanvas { width: auto; height: auto; max-width: 100%; max-height: 70vh; display: block; border-radius: 8px; background: #000; }
+  .pb-del-layer { position: absolute; inset: 0; pointer-events: none; }
+  .pb-del-cell { position: absolute; pointer-events: none; }
+  .pb-del-btn { position: absolute; top: 6px; right: 6px; width: 30px; height: 30px; border: none; border-radius: 50%; background: rgba(30,24,14,0.78); color: #fff; font-size: 20px; line-height: 1; cursor: pointer; pointer-events: auto; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,0.3); }
+  .pb-del-btn:hover { background: #d9534f; }
 
   /* ===== VOICE RECORDER ===== */
   .pb-voice { border: 1px dashed #d8cdb8; border-radius: 8px; padding: 14px; margin: 4px 0 18px; background: var(--bg-cream); }
@@ -120,7 +127,7 @@
 
   /* ===== BADGE PESAN SUARA DI GALERI ===== */
   .badge-voice { position: absolute; top: 10px; left: 10px; background: rgba(20,17,9,0.72); color: #fff; padding: 4px 9px; border-radius: 20px; font-size: 0.58rem; font-weight: 600; letter-spacing: 0.5px; z-index: 2; }
-  #lightboxAudio { width: 100%; max-width: 420px; margin-top: 14px; display: none; }
+  #lightboxAudio { width: 100%; max-width: 420px; margin-top: 14px; display: none; flex-shrink: 0; }
 
   /* ===== FLOW PHOTOBOOTH SATU POPUP ===== */
   .pb-flow { position: fixed; inset: 0; z-index: 99990; display: none; align-items: flex-start; justify-content: center; padding: 16px; background: rgba(30,24,14,0.82); overflow-y: auto; -webkit-overflow-scrolling: touch; }
@@ -185,7 +192,10 @@
     <input type="file" id="pbPick" accept="image/*" hidden>
     <input type="file" id="pbPickMulti" accept="image/*" multiple hidden>
 
-    <canvas id="photoCanvas" width="600" height="800" style="margin-top:20px; display:none;"></canvas>
+    <div class="pb-canvas-stage" id="pbCanvasStage" style="display:none;">
+      <canvas id="photoCanvas" width="600" height="800"></canvas>
+      <div class="pb-del-layer" id="pbCanvasDelLayer"></div>
+    </div>
     <div class="photo-actions" id="pbActions" style="display:none;">
       <button id="downloadBtn" class="btn-primary">Download</button>
       <button id="shareBtn" class="btn-outline">Share</button>
@@ -283,7 +293,10 @@
       <h3>Kamera Live</h3>
       <button type="button" class="pb-live-close" id="pbLiveClose" aria-label="Tutup">&times;</button>
     </div>
-    <canvas id="pbLiveCanvas" class="pb-live-canvas"></canvas>
+    <div class="pb-live-stage">
+      <canvas id="pbLiveCanvas" class="pb-live-canvas"></canvas>
+      <div class="pb-del-layer" id="pbLiveDelLayer"></div>
+    </div>
     <div class="pb-live-actions">
       <button type="button" class="pb-live-flip" id="pbLiveFlip" aria-label="Ganti kamera depan/belakang" title="Ganti kamera depan/belakang">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -700,6 +713,44 @@
 
     const full = PB.slots.length === PB.count && PB.slots.every(s => s);
     document.getElementById("pbActions").style.display = full ? "flex" : "none";
+    pbRenderDeleteButtons();
+  }
+
+  function pbRenderDeleteButtons() {
+    const st = PB_STYLES.find(s => s.id === PB.style) || PB_STYLES[0];
+    const L = pbLayout(PB.count, st.padT || 0, st.padB || 0);
+    const liveCanvas = document.getElementById("pbLiveCanvas");
+    if (liveCanvas && (liveCanvas.width !== L.W || liveCanvas.height !== L.H)) {
+      liveCanvas.width = L.W;
+      liveCanvas.height = L.H;
+    }
+    ["pbLiveDelLayer", "pbCanvasDelLayer"].forEach(function (id) {
+      const layer = document.getElementById(id);
+      if (!layer) return;
+      layer.innerHTML = "";
+      L.cells.forEach(function (cl, i) {
+        if (!PB.slots[i]) return;
+        const cell = document.createElement("div");
+        cell.className = "pb-del-cell";
+        cell.style.left = (cl.x / L.W * 100) + "%";
+        cell.style.top = (cl.y / L.H * 100) + "%";
+        cell.style.width = (cl.w / L.W * 100) + "%";
+        cell.style.height = (cl.h / L.H * 100) + "%";
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "pb-del-btn";
+        btn.setAttribute("aria-label", "Hapus foto " + (i + 1));
+        btn.title = "Hapus foto " + (i + 1);
+        btn.innerHTML = "&times;";
+        btn.addEventListener("click", function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          if (window.removePhoto) window.removePhoto(e, i);
+        });
+        cell.appendChild(btn);
+        layer.appendChild(cell);
+      });
+    });
   }
 
   function pbRenderPreview(st, mini, mw, mh) {
@@ -781,10 +832,12 @@
   }
 
   window.removePhoto = function(e, index) {
-    e.stopPropagation();
+    if (e) { e.preventDefault(); e.stopPropagation(); }
     PB.slots[index] = null;
     pbBuildSlots();
     pbRender();
+    if (window.PBSyncUi) window.PBSyncUi();
+    if (window.PBLiveForEmpty) window.PBLiveForEmpty();
   }
 
   function pbSetCount(n) {
@@ -1425,7 +1478,7 @@
     const countBox = document.getElementById("pbCount");
     const countLabel = countBox ? countBox.previousElementSibling : null;
     const liveEl = document.getElementById("pbLive");
-    const canvasEl = document.getElementById("photoCanvas");
+    const canvasStage = document.getElementById("pbCanvasStage");
     const actions = document.getElementById("pbActions");
     const galleryBtn = document.getElementById("pbGalleryBtn");
 
@@ -1433,9 +1486,8 @@
       if (el) shootArea.appendChild(el);
     });
     if (liveEl) shootArea.appendChild(liveEl);
-    [canvasEl, actions].forEach(function (el) {
-      if (el) shootArea.appendChild(el);
-    });
+    if (canvasStage) shootArea.appendChild(canvasStage);
+    if (actions) shootArea.appendChild(actions);
 
     // Sembunyikan UI lama "ketuk foto" (mode + slot) yang tidak dipakai lagi.
     const mode = document.getElementById("pbMode");
@@ -1477,7 +1529,7 @@
           ? "Foto sudah lengkap. Rekam suara (opsional) lalu submit."
           : "Kamera siap. Ambil foto sesuai jumlah frame, lalu rekam suara (opsional).", "");
       }
-      if (canvasEl) canvasEl.style.display = full ? "block" : "none";
+      if (canvasStage) canvasStage.style.display = full ? "block" : "none";
       if (galleryBtn) galleryBtn.style.display = full ? "none" : "block";
       if (!full && window.PBLiveForEmpty) window.PBLiveForEmpty(true);
     }
@@ -1518,7 +1570,7 @@
       if (voiceArea) voiceArea.hidden = !full;
       if (submitBtn) submitBtn.hidden = !full;
       if (galleryBtn) galleryBtn.style.display = full ? "none" : "block";
-      if (canvasEl) canvasEl.style.display = full ? "block" : "none";
+      if (canvasStage) canvasStage.style.display = full ? "block" : "none";
       if (!flow.classList.contains("active")) return;
       if (full !== lastFull) {
         lastFull = full;
