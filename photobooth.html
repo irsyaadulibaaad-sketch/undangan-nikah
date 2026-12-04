@@ -77,6 +77,11 @@
   .lightbox-img { max-width: 100%; max-height: 70vh; flex-shrink: 0; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
   .lightbox-info { color: #fff; margin-top: 15px; text-align: center; font-family: var(--font-sans); flex-shrink: 0; }
   .lightbox-close { position: absolute; top: 20px; right: 20px; color: #fff; font-size: 30px; cursor: pointer; background: none; border: none; }
+  .lightbox-actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 16px; flex-shrink: 0; }
+  .lightbox-actions button { padding: 12px 28px; border-radius: 4px; border: 1px solid var(--gold-mid); background: var(--gold-mid); color: #1E180E; font-family: var(--font-sans); font-size: 0.7rem; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; cursor: pointer; transition: all 0.3s ease; }
+  .lightbox-actions button:hover { background: var(--gold-bright); border-color: var(--gold-bright); }
+  .lightbox-actions button.lightbox-outline { background: transparent; color: #FFFDF6; border-color: rgba(255,255,255,0.65); }
+  .lightbox-actions button.lightbox-outline:hover { background: rgba(255,255,255,0.15); border-color: #FFFDF6; }
 
   .btn-back { display: inline-block; margin-top: 40px; padding: 14px 30px; text-decoration: none; color: var(--gold-dark); border: 1px solid var(--gold-dark); border-radius: 6px; font-size: 0.8rem; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; transition: 0.3s; }
   .btn-back:hover { background: var(--gold-dark); color: #fff; }
@@ -125,8 +130,6 @@
   .pb-voice-del { margin-top: 8px; padding: 8px 14px; border: 1px solid #d9534f; background: #fff; color: #d9534f; border-radius: 6px; font-family: var(--font-sans); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.5px; cursor: pointer; }
   .pb-voice-msg { margin: 8px 0 0; min-height: 1em; font-size: 0.72rem; color: #d9534f; font-family: var(--font-sans); }
 
-  /* ===== BADGE PESAN SUARA DI GALERI ===== */
-  .badge-voice { position: absolute; top: 10px; left: 10px; background: rgba(20,17,9,0.72); color: #fff; padding: 4px 9px; border-radius: 20px; font-size: 0.58rem; font-weight: 600; letter-spacing: 0.5px; z-index: 2; }
   #lightboxAudio { width: 100%; max-width: 420px; margin-top: 14px; display: none; flex-shrink: 0; }
 
   /* ===== FLOW PHOTOBOOTH SATU POPUP ===== */
@@ -318,6 +321,10 @@
   <img src="" alt="Full Screen" class="lightbox-img" id="lightboxImg">
   <div class="lightbox-info" id="lightboxInfo"></div>
   <audio id="lightboxAudio" controls preload="none"></audio>
+  <div class="lightbox-actions">
+    <button type="button" id="lightboxShare" onclick="shareLightboxPhoto()">Share</button>
+    <button type="button" id="lightboxDownload" class="lightbox-outline" onclick="downloadLightboxPhoto()">Download</button>
+  </div>
 </div>
 
 <script src="supabase.js"></script>
@@ -949,6 +956,9 @@
   const track3 = document.getElementById("track3");
 
   window.openLightbox = function(url, nama, kategori, audioUrl) {
+    const lb = document.getElementById("lightbox");
+    lb.dataset.image = url;
+    lb.dataset.nama = nama || "";
     document.getElementById("lightboxImg").src = url;
     document.getElementById("lightboxInfo").innerHTML = `<b>${nama}</b><br><span style="font-size:0.8rem; opacity:0.8; text-transform:capitalize;">${kategori.replace(/_/g, ' ')}</span>`;
     const au = document.getElementById("lightboxAudio");
@@ -956,7 +966,7 @@
       if (audioUrl) { au.src = audioUrl; au.style.display = "block"; }
       else { au.pause(); au.removeAttribute("src"); au.style.display = "none"; }
     }
-    document.getElementById("lightbox").classList.add("active");
+    lb.classList.add("active");
   }
 
   window.closeLightbox = function() {
@@ -964,6 +974,64 @@
     if (au) au.pause();
     document.getElementById("lightbox").classList.remove("active");
   }
+
+  function lightboxPhotoName() {
+    const lb = document.getElementById("lightbox");
+    return String(lb.dataset.nama || "photobooth")
+      .replace(/[^a-z0-9_-]+/gi, "-")
+      .replace(/^-+|-+$/g, "") || "photobooth";
+  }
+
+  window.shareLightboxPhoto = async function () {
+    const lb = document.getElementById("lightbox");
+    const url = lb.dataset.image;
+    if (!url) return;
+    const name = lightboxPhotoName();
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("Gagal mengambil foto.");
+      const blob = await res.blob();
+      const type = blob.type || "image/jpeg";
+      const ext = (type.split("/")[1] || "jpg").replace("jpeg", "jpg");
+      const file = new File([blob], `photobooth-${name}.${ext}`, { type: type });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: "Wedding Photobooth", text: `Foto dari ${name}` });
+      } else if (navigator.share) {
+        await navigator.share({ title: "Wedding Photobooth", text: `Foto dari ${name}`, url: url });
+      } else if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(url);
+        alert("Link foto sudah disalin. Silakan share manual.");
+      } else {
+        alert("Fitur share tidak didukung di browser ini. Silakan download lalu share manual.");
+      }
+    } catch (err) {
+      if (err && err.name === "AbortError") return;
+      alert("Gagal membagikan foto: " + (err && err.message ? err.message : err));
+    }
+  };
+
+  window.downloadLightboxPhoto = async function () {
+    const lb = document.getElementById("lightbox");
+    const url = lb.dataset.image;
+    if (!url) return;
+    const name = lightboxPhotoName();
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("Gagal mengambil foto.");
+      const blob = await res.blob();
+      const type = blob.type || "image/jpeg";
+      const ext = (type.split("/")[1] || "jpg").replace("jpeg", "jpg");
+      const objUrl = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = objUrl;
+      a.download = `photobooth-${name}.${ext}`;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { a.remove(); URL.revokeObjectURL(objUrl); }, 1000);
+    } catch (err) {
+      window.open(url, "_blank");
+    }
+  };
 
   async function loadGallery() {
     const { data, error } = await supabaseClient
@@ -991,7 +1059,6 @@
         imgUrl = imgUrl.slice(0, voiceHash);
       }
       let badge = item.is_winner ? `<div class="badge-winner">🏆 Pemenang</div>` : "";
-      let voiceBadge = audioUrl ? `<div class="badge-voice">Pesan Suara</div>` : "";
       let catLabel = item.kategori.replace(/_/g, ' ');
       const safeNama = String(item.nama == null ? "" : item.nama).replace(/'/g, "\\'");
       const safeKat = String(item.kategori == null ? "" : item.kategori).replace(/'/g, "\\'");
@@ -1001,7 +1068,6 @@
       return `
         <div class="gallery-item" onclick="openLightbox('${safeImg}', '${safeNama}', '${safeKat}', ${audioArg})">
           ${badge}
-          ${voiceBadge}
           <img src="${imgUrl}" alt="${item.nama}" loading="lazy">
           <div class="gallery-info">
             <span class="gallery-name">${item.nama}</span>
