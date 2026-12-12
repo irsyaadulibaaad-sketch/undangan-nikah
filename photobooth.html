@@ -901,7 +901,7 @@
       fg() {}
     },
     {
-      id: "receipt", nama: "Receipt", kat: "kekinian", radius: 12, padT: 320, padB: 250,
+      id: "receipt", nama: "Receipt", kat: "kekinian", radius: 12, padT: 260, padB: 200,
       bg(c, W, H) {
         c.fillStyle = "#F8F1E3"; c.fillRect(0, 0, W, H);
         c.textAlign = "center"; c.textBaseline = "alphabetic"; c.fillStyle = "#1E1E1E";
@@ -923,12 +923,16 @@
         c.textAlign = "center"; c.fillStyle = "#1E1E1E";
         c.font = '600 30px "Cormorant Garamond", serif';
         c.fillText("Irsyaad & Refa", W / 2, H - 190);
-        let bx = W / 2 - 130;
-        for (let i = 0; i < 40; i++) {
-          const w = 1 + prand(i) * 4;
-          c.fillStyle = "#1E1E1E"; c.fillRect(bx, H - 160, w, 44);
-          bx += w + 1 + prand(i + 3) * 3;
-        }
+        const bars = [];
+        for (let i = 0; i < 40; i++) bars.push({ w: 1 + prand(i) * 4, gap: 1 + prand(i + 3) * 3 });
+        let bw = 0;
+        bars.forEach(b => { bw += b.w + b.gap; });
+        bw -= bars[bars.length - 1].gap;
+        let bx = W / 2 - bw / 2;
+        bars.forEach(b => {
+          c.fillStyle = "#1E1E1E"; c.fillRect(bx, H - 160, b.w, 44);
+          bx += b.w + b.gap;
+        });
         c.font = '500 14px "Courier New", monospace'; c.fillText("0 35545 62336 78 1", W / 2, H - 104);
         c.fillStyle = "#1E1E1E"; c.fillRect(W / 2 - 58, H - 90, 116, 26);
         c.fillStyle = "#F8F1E3"; c.font = '700 16px "Courier New", monospace';
@@ -943,7 +947,7 @@
       fg() {}
     },
     {
-      id: "airmail", nama: "Memory Post", kat: "kekinian", radius: 0, full: true, padT: 330, padB: 270,
+      id: "airmail", nama: "Memory Post", kat: "kekinian", radius: 0, full: true, padT: 210, padB: 190,
       bg(c, W, H) {
         c.fillStyle = "#F5EDE0"; c.fillRect(0, 0, W, H);
         function stripeBand(x0, y0, w, h) {
