@@ -209,6 +209,7 @@
   <div class="upload-card">
     <h3>Ikuti Doorprize 📸</h3>
     <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:20px;">Upload foto terbaikmu (selfie/camera depan bebas). Foto akan tampil di Galeri Bersama. Pastikan namamu benar agar bisa dipanggil MC jika menang!</p>
+    <p style="font-size:0.8rem; color:var(--gold-dark); background:var(--bg-light); border:1px dashed var(--gold-mid); border-radius:6px; padding:10px 14px; margin-bottom:20px;">Masing-masing kategori foto memiliki 1 pemenang yang dipilih oleh pengantin.</p>
     
     <form id="uploadForm">
       <label>Nama Lengkap</label>
@@ -428,21 +429,38 @@
       }
     },
     {
-      id: "floral", nama: "Floral Rose", kat: "pernikahan", radius: 26, padB: 80,
-      bg(c, W, H) { c.fillStyle = "#FDF2F3"; c.fillRect(0, 0, W, H); },
+      id: "pastel", nama: "Pastel Dream", kat: "kekinian", radius: 30, padT: 96, padB: 92,
+      bg(c, W, H) {
+        const g = c.createLinearGradient(0, 0, W, H);
+        g.addColorStop(0, "#E9E2FF");
+        g.addColorStop(0.5, "#FFE4EF");
+        g.addColorStop(1, "#DDF3FF");
+        c.fillStyle = g; c.fillRect(0, 0, W, H);
+        c.save();
+        c.globalAlpha = 0.5;
+        [["#FFFFFF", 0.18, 0.22, 130], ["#C9B8FF", 0.82, 0.30, 110], ["#FFC2D9", 0.20, 0.82, 120], ["#B8E6FF", 0.85, 0.85, 140]].forEach(function (b) {
+          c.fillStyle = b[0];
+          c.beginPath(); c.arc(W * b[1], H * b[2], b[3], 0, Math.PI * 2); c.fill();
+        });
+        c.restore();
+      },
       cell(c, cl) {
-        roundedPath(c, cl.x - 14, cl.y - 14, cl.w + 28, cl.h + 28, 34);
-        c.strokeStyle = "#C05E78"; c.lineWidth = 6; c.stroke();
-        roundedPath(c, cl.x - 4, cl.y - 4, cl.w + 8, cl.h + 8, 26);
-        c.strokeStyle = "rgba(192,94,120,0.55)"; c.lineWidth = 2.5; c.stroke();
-        pbFlower(c, cl.x + 6, cl.y + 8, 22, "#E58BA6", "#B8862E");
-        pbFlower(c, cl.x + cl.w - 6, cl.y + cl.h - 8, 22, "#D46A8A", "#F5D7E0");
-        pbFlower(c, cl.x + cl.w - 6, cl.y + 8, 16, "#F4B8C9", "#B8862E");
-        pbFlower(c, cl.x + 6, cl.y + cl.h - 8, 16, "#F4B8C9", "#B8862E");
+        c.save();
+        c.shadowColor = "rgba(120,100,160,0.22)"; c.shadowBlur = 26; c.shadowOffsetY = 12;
+        c.fillStyle = "rgba(255,255,255,0.92)";
+        roundedPath(c, cl.x - 16, cl.y - 16, cl.w + 32, cl.h + 32, 38); c.fill();
+        c.restore();
+        c.strokeStyle = "rgba(255,255,255,0.95)"; c.lineWidth = 3;
+        roundedPath(c, cl.x - 16, cl.y - 16, cl.w + 32, cl.h + 32, 38); c.stroke();
       },
       fg(c, W, H, hy, fy) {
-        textWithScrim(c, "with love", W / 2, fy + 12,
-          'italic 700 46px "Cormorant Garamond", serif', "#8E3A52", "#FFFDFB", 0.95, 26, 0);
+        c.textAlign = "center"; c.textBaseline = "alphabetic";
+        c.fillStyle = "#6B5B8E";
+        c.font = '600 28px Montserrat, sans-serif';
+        c.fillText("IRSYAAD & REFALINA", W / 2, hy + 10);
+        c.fillStyle = "#8A7FA6";
+        c.font = '400 24px Montserrat, sans-serif';
+        c.fillText("24 . 12 . 2026", W / 2, fy + 8);
       }
     },
     {
@@ -599,64 +617,123 @@
       }
     },
     {
-      id: "neon", nama: "Neon Party", kat: "gaya-gayaan", radius: 14, padT: 110, padB: 90,
+      id: "mono", nama: "Mono Studio", kat: "kekinian", radius: 24, padT: 120, padB: 96,
       bg(c, W, H) {
-        c.fillStyle = "#100C1C"; c.fillRect(0, 0, W, H);
-        const cols = ["#FF6EC7", "#4EF0E0", "#FFD166", "#9D7BFF"];
-        for (let i = 0; i < 100; i++) {
-          c.fillStyle = cols[i % 4];
-          c.globalAlpha = 0.5 + prand(i) * 0.5;
-          c.beginPath();
-          c.arc(prand(i * 3) * W, prand(i * 7) * H, 3 + prand(i) * 4.5, 0, Math.PI * 2);
-          c.fill();
-        }
-        c.globalAlpha = 1;
+        c.fillStyle = "#F7F6F1"; c.fillRect(0, 0, W, H);
+        c.strokeStyle = "rgba(20,20,20,0.06)"; c.lineWidth = 1;
+        for (let x = 0; x < W; x += 40) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); }
+        for (let y = 0; y < H; y += 40) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
       },
-      cell(c, cl, i) {
-        c.strokeStyle = i % 2 ? "#FF6EC7" : "#4EF0E0";
-        c.lineWidth = 7; c.shadowColor = c.strokeStyle; c.shadowBlur = 26;
-        roundedPath(c, cl.x - 9, cl.y - 9, cl.w + 18, cl.h + 18, 18); c.stroke();
-        c.shadowBlur = 0;
+      cell(c, cl) {
+        c.fillStyle = "#111111";
+        roundedPath(c, cl.x - 10, cl.y - 10, cl.w + 20, cl.h + 20, 30); c.fill();
+        c.fillStyle = "#FFFFFF";
+        roundedPath(c, cl.x - 4, cl.y - 4, cl.w + 8, cl.h + 8, 26); c.fill();
       },
       fg(c, W, H, hy, fy) {
-        c.textAlign = "center";
-        c.shadowColor = "#FF6EC7"; c.shadowBlur = 34;
-        c.fillStyle = "#FFE3F2"; c.font = '800 64px Montserrat, sans-serif';
-        c.fillText("PARTY MODE", W / 2, hy + 14);
-        c.shadowColor = "#4EF0E0";
-        c.fillStyle = "#DAFFFB"; c.font = '400 34px Montserrat, sans-serif';
-        c.fillText("ON : 24.12.26", W / 2, fy + 10);
-        c.shadowBlur = 0;
+        c.textAlign = "center"; c.textBaseline = "alphabetic";
+        c.fillStyle = "#111111";
+        c.font = '800 34px Montserrat, sans-serif';
+        c.fillText("irsyaad & refalina", W / 2, hy + 10);
+        c.font = '500 22px Montserrat, sans-serif';
+        c.fillText("24.12.2026  ·  WEDDING DAY", W / 2, fy + 8);
       }
     },
     {
-      id: "retro", nama: "Retro 90s", kat: "gaya-gayaan", radius: 0, padT: 110, padB: 90,
+      id: "checker", nama: "Checker Pop", kat: "kekinian", radius: 20, padT: 116, padB: 110,
       bg(c, W, H) {
-        const g = c.createLinearGradient(0, 0, W, H);
-        g.addColorStop(0, "#F5BFCF"); g.addColorStop(0.5, "#F9D9B4"); g.addColorStop(1, "#BFE3D2");
-        c.fillStyle = g; c.fillRect(0, 0, W, H);
-        for (let i = 0; i < 8; i++) {
-          const x = prand(i * 11) * W, y = prand(i * 17) * H;
-          c.fillStyle = ["#C05E78", "#C98F22", "#4F9276"][i % 3];
-          for (let p = 0; p < 5; p++) {
-            c.beginPath();
-            c.ellipse(x + 20 * Math.cos(p * 1.256), y + 20 * Math.sin(p * 1.256), 11, 11, 0, 0, Math.PI * 2);
-            c.fill();
+        c.fillStyle = "#FFFFFF"; c.fillRect(0, 0, W, H);
+        const sq = 22;
+        for (let row = 0; row < 3; row++) {
+          for (let x = 0; x < W; x += sq) {
+            if ((x / sq + row) % 2 === 0) { c.fillStyle = "#111111"; c.fillRect(x, row * sq, sq, sq); }
           }
-          c.fillStyle = "#FFFDF8";
-          c.beginPath(); c.arc(x, y, 9, 0, Math.PI * 2); c.fill();
+        }
+        for (let row = 0; row < 3; row++) {
+          for (let x = 0; x < W; x += sq) {
+            if ((x / sq + row) % 2 === 0) { c.fillStyle = "#111111"; c.fillRect(x, H - (3 - row) * sq, sq, sq); }
+          }
         }
       },
       cell(c, cl) {
-        c.fillStyle = "rgba(255,253,248,0.95)";
-        c.fillRect(cl.x - 12, cl.y - 12, cl.w + 24, cl.h + 24);
-        c.strokeStyle = "#C05E78"; c.lineWidth = 5; c.strokeRect(cl.x - 12, cl.y - 12, cl.w + 24, cl.h + 24);
+        c.fillStyle = "#FFD84D";
+        roundedPath(c, cl.x - 6, cl.y - 6, cl.w + 20, cl.h + 20, 24); c.fill();
+        c.fillStyle = "#FFFFFF";
+        roundedPath(c, cl.x - 10, cl.y - 10, cl.w + 20, cl.h + 20, 24); c.fill();
+        c.strokeStyle = "#111111"; c.lineWidth = 3;
+        roundedPath(c, cl.x - 10, cl.y - 10, cl.w + 20, cl.h + 20, 24); c.stroke();
       },
       fg(c, W, H, hy, fy) {
-        textWithScrim(c, "X O   X O", W / 2, hy + 10,
-          '700 58px "Courier New", monospace', "#8E3E54", "#FFF6EC", 0.94, 22, 0);
-        textWithScrim(c, "~ so in love ~", W / 2, fy + 8,
-          'italic 700 38px "Courier New", monospace', "#8E3E54", "#FFF6EC", 0.94, 18, 0);
+        c.textAlign = "center"; c.textBaseline = "alphabetic";
+        c.fillStyle = "#111111";
+        c.font = '800 36px Montserrat, sans-serif';
+        c.fillText("photobooth", W / 2, hy + 12);
+        c.font = '600 22px Montserrat, sans-serif';
+        c.fillText("24 . 12 . 2026", W / 2, fy + 6);
+      }
+    },
+    {
+      id: "aura", nama: "Aura Gradient", kat: "kekinian", radius: 30, padT: 100, padB: 100,
+      bg(c, W, H) {
+        const g = c.createLinearGradient(0, 0, W, H);
+        g.addColorStop(0, "#8E7BFF");
+        g.addColorStop(0.45, "#FF8FC7");
+        g.addColorStop(0.75, "#FFB98A");
+        g.addColorStop(1, "#FFE2A8");
+        c.fillStyle = g; c.fillRect(0, 0, W, H);
+        c.save();
+        c.globalAlpha = 0.35;
+        [["#FFFFFF", 0.25, 0.30, 160], ["#7BE0FF", 0.78, 0.22, 120], ["#FF6FB5", 0.72, 0.80, 150]].forEach(function (b) {
+          c.fillStyle = b[0];
+          c.beginPath(); c.arc(W * b[1], H * b[2], b[3], 0, Math.PI * 2); c.fill();
+        });
+        c.restore();
+      },
+      cell(c, cl) {
+        c.save();
+        c.shadowColor = "rgba(60,20,80,0.28)"; c.shadowBlur = 30; c.shadowOffsetY = 14;
+        c.fillStyle = "rgba(255,255,255,0.55)";
+        roundedPath(c, cl.x - 14, cl.y - 14, cl.w + 28, cl.h + 28, 40); c.fill();
+        c.restore();
+        c.strokeStyle = "rgba(255,255,255,0.95)"; c.lineWidth = 4;
+        roundedPath(c, cl.x - 14, cl.y - 14, cl.w + 28, cl.h + 28, 40); c.stroke();
+      },
+      fg(c, W, H, hy, fy) {
+        c.textAlign = "center"; c.textBaseline = "alphabetic";
+        c.fillStyle = "#FFFFFF";
+        c.font = '700 30px Montserrat, sans-serif';
+        c.fillText("irsyaad & refalina", W / 2, hy + 12);
+        c.font = '500 22px Montserrat, sans-serif';
+        c.fillText("24.12.2026", W / 2, fy + 8);
+      }
+    },
+    {
+      id: "matcha", nama: "Matcha Latte", kat: "kekinian", radius: 26, padT: 104, padB: 100,
+      bg(c, W, H) {
+        const g = c.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, "#EEF4E6");
+        g.addColorStop(1, "#D8E6C9");
+        c.fillStyle = g; c.fillRect(0, 0, W, H);
+        c.strokeStyle = "rgba(120,150,100,0.14)"; c.lineWidth = 1;
+        for (let x = 0; x < W; x += 34) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); }
+        for (let y = 0; y < H; y += 34) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
+      },
+      cell(c, cl) {
+        c.save();
+        c.shadowColor = "rgba(70,100,50,0.18)"; c.shadowBlur = 22; c.shadowOffsetY = 10;
+        c.fillStyle = "#FFFDF6";
+        roundedPath(c, cl.x - 14, cl.y - 14, cl.w + 28, cl.h + 28, 34); c.fill();
+        c.restore();
+        c.strokeStyle = "#B8CCAA"; c.lineWidth = 4;
+        roundedPath(c, cl.x - 14, cl.y - 14, cl.w + 28, cl.h + 28, 34); c.stroke();
+      },
+      fg(c, W, H, hy, fy) {
+        c.textAlign = "center"; c.textBaseline = "alphabetic";
+        c.fillStyle = "#5E7355";
+        c.font = '600 28px Montserrat, sans-serif';
+        c.fillText("slow down, love", W / 2, hy + 10);
+        c.font = '500 22px Montserrat, sans-serif';
+        c.fillText("24 . 12 . 2026", W / 2, fy + 8);
       }
     }
   ];
