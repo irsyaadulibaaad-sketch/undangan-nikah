@@ -156,6 +156,11 @@
       return;
     }
 
+    if (qr.kind === "zonk") {
+      showResult(qr);
+      return;
+    }
+
     if (qr.claimed) {
       showAlreadyClaimed(qr);
       return;
