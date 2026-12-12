@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cari QR Berhadiah — Irsyaadul &amp; Refalina</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Great+Vibes&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+  body.dp-body {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px;
+    background-color: var(--bg-cream);
+    background-image:
+      repeating-linear-gradient(0deg, rgba(120,100,60,0.024) 0 1px, transparent 1px 3px),
+      repeating-linear-gradient(90deg, rgba(120,100,60,0.024) 0 1px, transparent 1px 3px);
+  }
+  .dp-card {
+    width: 100%;
+    max-width: 440px;
+    background: #fff;
+    border: 1px solid #eee;
+    border-radius: 16px;
+    box-shadow: var(--shadow-hard);
+    padding: 34px 26px 30px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .dp-card::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, var(--gold-mid), var(--gold-bright), var(--gold-mid));
+  }
+  .dp-script {
+    font-family: var(--font-script);
+    font-size: 2.1rem;
+    color: var(--gold-dark);
+    line-height: 1.1;
+    margin-bottom: 4px;
+  }
+  .dp-sub {
+    font-family: var(--font-sans);
+    font-size: 0.68rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 22px;
+  }
+  .dp-title {
+    font-family: var(--font-serif);
+    font-size: 1.75rem;
+    font-weight: 600;
+    color: var(--text-main);
+    margin-bottom: 10px;
+    line-height: 1.25;
+  }
+  .dp-text {
+    font-family: var(--font-sans);
+    font-size: 0.92rem;
+    color: var(--text-muted);
+    line-height: 1.65;
+    margin-bottom: 22px;
+  }
+  .dp-input {
+    width: 100%;
+    padding: 15px 16px;
+    border: 1px solid #e3ded2;
+    border-radius: 8px;
+    font-family: var(--font-sans);
+    font-size: 0.95rem;
+    color: var(--text-main);
+    background: var(--bg-light);
+    outline: none;
+    margin-bottom: 14px;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .dp-input:focus {
+    border-color: var(--gold-mid);
+    box-shadow: 0 0 0 3px rgba(201,164,92,0.15);
+  }
+  .dp-btn {
+    width: 100%;
+    padding: 16px;
+    border: none;
+    border-radius: 8px;
+    background: var(--gold-dark);
+    color: #fff;
+    font-family: var(--font-sans);
+    font-size: 0.82rem;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.2s ease;
+  }
+  .dp-btn:hover { background: var(--gold-deep); transform: translateY(-1px); }
+  .dp-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+  .dp-msg {
+    font-family: var(--font-sans);
+    font-size: 0.82rem;
+    color: #d9534f;
+    margin-top: 12px;
+    min-height: 18px;
+  }
+  .dp-photo {
+    width: 100%;
+    max-height: 300px;
+    object-fit: contain;
+    border-radius: 12px;
+    background: var(--bg-light);
+    border: 1px solid #f0ece2;
+    margin-bottom: 18px;
+  }
+  .dp-badge {
+    display: inline-block;
+    padding: 6px 14px;
+    border-radius: 50px;
+    font-family: var(--font-sans);
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+  .dp-badge-win { background: #8A9A7B; color: #fff; }
+  .dp-badge-zonk { background: #d9534f; color: #fff; }
+  .dp-badge-claim { background: var(--bg-dark); color: var(--gold-dark); border: 1px solid var(--gold-mid); }
+  .dp-prize-name {
+    font-family: var(--font-serif);
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: var(--gold-dark);
+    margin-bottom: 8px;
+  }
+  .dp-small {
+    font-family: var(--font-sans);
+    font-size: 0.76rem;
+    color: var(--text-muted);
+    line-height: 1.6;
+    margin-top: 16px;
+  }
+  .dp-spinner {
+    width: 34px; height: 34px;
+    border: 3px solid #eee;
+    border-top-color: var(--gold-mid);
+    border-radius: 50%;
+    margin: 10px auto 0;
+    animation: dpSpin 0.8s linear infinite;
+  }
+  @keyframes dpSpin { to { transform: rotate(360deg); } }
+  .dp-icon { font-size: 3rem; margin-bottom: 10px; line-height: 1; }
+</style>
+</head>
+<body class="dp-body">
+  <div class="dp-card">
+    <div class="dp-script">Irsyaadul &amp; Refalina</div>
+    <div class="dp-sub">Cari QR Berhadiah</div>
+    <div id="dpContent">
+      <div class="dp-spinner"></div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase.js"></script>
+  <script src="doorprize.js"></script>
+</body>
+</html>
