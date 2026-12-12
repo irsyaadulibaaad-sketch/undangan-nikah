@@ -46,3 +46,6 @@ create policy "anon delete game_qr" on public.game_qr for delete to anon using (
 create policy "anon select game_state" on public.game_state for select to anon using (true);
 create policy "anon insert game_state" on public.game_state for insert to anon with check (true);
 create policy "anon update game_state" on public.game_state for update to anon using (true) with check (true);
+
+-- Muat ulang schema cache PostgREST
+notify pgrst, 'reload schema';
