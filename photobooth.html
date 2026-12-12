@@ -413,6 +413,34 @@
     return g;
   }
 
+  function pbStar(c, x, y, r, color) {
+    c.save(); c.translate(x, y); c.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const rad = i % 2 ? r * 0.45 : r;
+      const a = -Math.PI / 2 + i * Math.PI / 5;
+      if (i === 0) c.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+      else c.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+    }
+    c.closePath(); c.fillStyle = color; c.fill(); c.restore();
+  }
+
+  function pbCloud(c, x, y, s, color) {
+    c.save(); c.fillStyle = color; c.beginPath();
+    c.arc(x, y, s * 0.55, 0, Math.PI * 2);
+    c.arc(x + s * 0.6, y - s * 0.15, s * 0.42, 0, Math.PI * 2);
+    c.arc(x + s * 1.1, y + s * 0.05, s * 0.5, 0, Math.PI * 2);
+    c.arc(x + s * 0.55, y + s * 0.25, s * 0.45, 0, Math.PI * 2);
+    c.fill(); c.restore();
+  }
+
+  function pbHeart(c, x, y, s, color) {
+    c.save(); c.fillStyle = color; c.beginPath();
+    c.moveTo(x, y + s * 0.3);
+    c.bezierCurveTo(x - s, y - s * 0.4, x - s * 0.5, y - s, x, y - s * 0.35);
+    c.bezierCurveTo(x + s * 0.5, y - s, x + s, y - s * 0.4, x, y + s * 0.3);
+    c.fill(); c.restore();
+  }
+
   const PB_STYLES = [
     {
       id: "minimal", nama: "Minimal Gold", kat: "elegan", radius: 0, padB: 76,
@@ -734,6 +762,274 @@
         c.fillText("Slow Down, Love", W / 2, hy + 10);
         c.font = '500 22px Montserrat, sans-serif';
         c.fillText("24 . 12 . 2026", W / 2, fy + 8);
+      }
+    },
+    {
+      id: "garden", nama: "Garden Day", kat: "kekinian", radius: 8, padT: 170, padB: 300,
+      bg(c, W, H) {
+        const sky = c.createLinearGradient(0, 0, 0, H);
+        sky.addColorStop(0, "#8FD0F5"); sky.addColorStop(0.5, "#DDEEF9"); sky.addColorStop(1, "#EAF6D9");
+        c.fillStyle = sky; c.fillRect(0, 0, W, H);
+        pbCloud(c, W * 0.10, 64, 42, "rgba(255,255,255,0.95)");
+        pbCloud(c, W * 0.50, 44, 34, "rgba(255,255,255,0.90)");
+        pbCloud(c, W * 0.78, 100, 28, "rgba(255,255,255,0.80)");
+        const grass = c.createLinearGradient(0, H - 300, 0, H);
+        grass.addColorStop(0, "#8DB83C"); grass.addColorStop(1, "#4F7A1F");
+        c.fillStyle = grass;
+        c.beginPath(); c.moveTo(0, H); c.lineTo(0, H - 230);
+        c.bezierCurveTo(W * 0.3, H - 300, W * 0.6, H - 190, W, H - 250);
+        c.lineTo(W, H); c.closePath(); c.fill();
+        [[45, H - 90], [92, H - 58], [W - 45, H - 90], [W - 96, H - 58]].forEach(function (p, i) {
+          c.strokeStyle = "#3C6B22"; c.lineWidth = 5;
+          c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(p[0], p[1] - 60); c.stroke();
+          c.fillStyle = i % 2 ? "#E23B3B" : "#F26B3A";
+          c.beginPath(); c.ellipse(p[0], p[1] - 72, 16, 24, 0, 0, Math.PI * 2); c.fill();
+          c.beginPath(); c.moveTo(p[0] - 16, p[1] - 64); c.lineTo(p[0], p[1] - 90); c.lineTo(p[0] + 16, p[1] - 64); c.fill();
+          c.fillStyle = "#3C6B22";
+          c.beginPath(); c.ellipse(p[0] - 20, p[1] - 40, 8, 20, -0.6, 0, Math.PI * 2); c.fill();
+        });
+        [[40, 120], [W - 40, 110]].forEach(function (p) {
+          c.fillStyle = "#D62828";
+          c.beginPath(); c.arc(p[0], p[1], 26, 0, Math.PI * 2); c.fill();
+          c.fillStyle = "rgba(255,255,255,0.35)";
+          c.beginPath(); c.arc(p[0] - 8, p[1] - 8, 7, 0, Math.PI * 2); c.fill();
+          c.strokeStyle = "#5A3A1E"; c.lineWidth = 4;
+          c.beginPath(); c.moveTo(p[0], p[1] - 24); c.lineTo(p[0] + 4, p[1] - 36); c.stroke();
+          c.fillStyle = "#4F8A2E";
+          c.beginPath(); c.ellipse(p[0] + 14, p[1] - 36, 10, 5, -0.6, 0, Math.PI * 2); c.fill();
+        });
+        pbStar(c, 64, 180, 18, "#FFD23F");
+        pbStar(c, W - 70, H - 330, 20, "#FFD23F");
+        const lx = W - 160, ly = 150;
+        c.strokeStyle = "#2B1B12"; c.lineWidth = 3;
+        [-2.4, -2.0, -1.4, -1.0].forEach(function (ang) {
+          c.beginPath(); c.moveTo(lx, ly); c.lineTo(lx + Math.cos(ang) * 34, ly + Math.sin(ang) * 34); c.stroke();
+        });
+        c.fillStyle = "#D62828"; c.beginPath(); c.ellipse(lx, ly, 22, 18, 0, 0, Math.PI * 2); c.fill();
+        c.fillStyle = "#1E120C"; c.beginPath(); c.arc(lx, ly - 2, 9, 0, Math.PI * 2); c.fill();
+        [[-10, -4], [8, -6], [-6, 8], [9, 7]].forEach(function (d) {
+          c.beginPath(); c.arc(lx + d[0], ly + d[1], 3.5, 0, Math.PI * 2); c.fill();
+        });
+        c.strokeStyle = "#1E120C"; c.lineWidth = 2;
+        c.beginPath(); c.moveTo(lx, ly - 18); c.lineTo(lx, ly + 16); c.stroke();
+      },
+      cell(c, cl) {
+        c.strokeStyle = "#7A1F1F"; c.lineWidth = 10;
+        roundedPath(c, cl.x - 8, cl.y - 8, cl.w + 16, cl.h + 16, 10); c.stroke();
+        c.strokeStyle = "rgba(255,255,255,0.55)"; c.lineWidth = 2;
+        roundedPath(c, cl.x - 2, cl.y - 2, cl.w + 4, cl.h + 4, 6); c.stroke();
+      },
+      fg(c, W, H, hy, fy) {
+        c.save();
+        const cx = W / 2, cy = H - 118;
+        c.fillStyle = "#F5D34C"; c.strokeStyle = "#7A1F1F"; c.lineWidth = 5;
+        c.beginPath(); c.ellipse(cx, cy, 150, 70, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.fillStyle = "#7A1F1F"; c.textAlign = "center"; c.textBaseline = "alphabetic";
+        c.font = '800 34px Montserrat, sans-serif';
+        c.fillText("IRSYAAD", cx, cy - 14);
+        c.fillText("REFA", cx, cy + 22);
+        c.font = '700 24px Montserrat, sans-serif';
+        c.fillText("24.12.2026", cx, cy + 54);
+        c.restore();
+      }
+    },
+    {
+      id: "pixel", nama: "Pixel Quest", kat: "kekinian", radius: 0, padT: 200, padB: 170,
+      bg(c, W, H) {
+        c.fillStyle = "#2B2A5E"; c.fillRect(0, 0, W, H);
+        c.fillStyle = "rgba(255,255,255,0.05)";
+        for (let y = 0; y < H; y += 16) {
+          for (let x = 0; x < W; x += 16) c.fillRect(x, y, 2, 2);
+        }
+      },
+      cell(c, cl, i) {
+        const bx = cl.x - 6, by = cl.y - 28, bw = cl.w + 12, bh = 24;
+        c.fillStyle = "#E9568E"; c.fillRect(bx, by, bw, bh);
+        c.fillStyle = "#1B1A45"; c.font = 'bold 15px "Courier New", monospace';
+        c.textAlign = "left"; c.textBaseline = "middle";
+        c.fillText("photo_0" + (i + 1) + ".jpg", bx + 10, by + bh / 2 + 1);
+        c.fillStyle = "#FFFFFF"; c.fillRect(bx, by + bh, bw, 4);
+        c.fillStyle = "#1B1A45"; c.fillRect(bx, by + bh + 4, bw, 3);
+      },
+      fg(c, W, H, hy, fy) {
+        c.textAlign = "center"; c.textBaseline = "alphabetic";
+        c.fillStyle = "#F5D34C"; c.font = 'bold 22px "Courier New", monospace';
+        c.fillText("24.12.2026", W / 2, 46);
+        const py = 112;
+        c.fillStyle = "#E9568E"; c.font = 'bold 44px "Courier New", monospace';
+        c.fillText("IRSYAAD & REFA", W / 2 + 3, py + 3);
+        c.fillStyle = "#F4F1FF"; c.fillText("IRSYAAD & REFA", W / 2, py);
+        [W / 2 - 40, W / 2, W / 2 + 40].forEach(function (x) {
+          pbHeart(c, x, H - 130, 13, "#E9568E");
+        });
+        c.fillStyle = "#BFE8FF"; c.font = 'bold 20px "Courier New", monospace';
+        c.fillText("PROGRESS SAVED PAGE", W / 2, H - 92);
+        c.fillStyle = "#F5D34C"; c.font = 'bold 14px "Courier New", monospace';
+        c.fillText("PRESS START TO CONTINUE", W / 2, H - 66);
+      }
+    },
+    {
+      id: "cinema", nama: "Memory Ticket", kat: "kekinian", radius: 14, padT: 150, padB: 300,
+      bg(c, W, H) {
+        c.fillStyle = "#171717"; c.fillRect(0, 0, W, H);
+        c.fillStyle = "rgba(255,255,255,0.05)";
+        for (let i = 0; i < 150; i++) c.fillRect(prand(i) * W, prand(i + 7) * H, 2, 2);
+        c.fillStyle = "#6E0F18"; c.fillRect(0, 0, W, 92);
+        c.fillStyle = "#6E0F18"; c.fillRect(0, H - 92, W, 92);
+        c.textAlign = "center"; c.textBaseline = "alphabetic";
+        c.fillStyle = "#F3E6CF"; c.font = '700 26px Montserrat, sans-serif';
+        c.fillText("IRSYAAD & REFA", W / 2, 58);
+        c.strokeStyle = "rgba(243,230,207,0.55)"; c.lineWidth = 1.5;
+        c.setLineDash([4, 4]);
+        [H - 250, H - 196, H - 146].forEach(function (yy) {
+          c.beginPath(); c.moveTo(50, yy); c.lineTo(W - 50, yy); c.stroke();
+        });
+        c.setLineDash([]);
+        c.fillStyle = "#F3E6CF"; c.font = '500 22px "Courier New", monospace';
+        c.textAlign = "left"; c.fillText("ROW : 06", 50, H - 220);
+        c.textAlign = "right"; c.fillText("SEAT : 09", W - 50, H - 220);
+        c.textAlign = "left"; c.fillText("BANDUNG", 50, H - 170);
+        c.textAlign = "right"; c.fillText("13.00 PM", W - 50, H - 170);
+        c.textAlign = "center"; c.fillText("THU, 24 DECEMBER 2026", W / 2, H - 118);
+        c.fillStyle = "#F3E6CF"; c.font = '600 36px "Cormorant Garamond", serif';
+        c.fillText("MEMORY TICKET", W / 2, H - 42);
+      },
+      cell(c, cl) {
+        c.strokeStyle = "rgba(243,230,207,0.35)"; c.lineWidth = 2;
+        roundedPath(c, cl.x - 6, cl.y - 6, cl.w + 12, cl.h + 12, 18); c.stroke();
+      },
+      fg() {}
+    },
+    {
+      id: "receipt", nama: "Receipt", kat: "kekinian", radius: 12, padT: 320, padB: 250,
+      bg(c, W, H) {
+        c.fillStyle = "#F8F1E3"; c.fillRect(0, 0, W, H);
+        c.textAlign = "center"; c.textBaseline = "alphabetic"; c.fillStyle = "#1E1E1E";
+        c.font = '900 52px Montserrat, sans-serif';
+        c.fillText("RECEIPT", W / 2, 72);
+        c.font = '500 20px "Courier New", monospace';
+        c.fillText("great memories captured here", W / 2, 104);
+        c.strokeStyle = "#1E1E1E"; c.lineWidth = 2; c.setLineDash([3, 3]);
+        c.beginPath(); c.moveTo(40, 130); c.lineTo(W - 40, 130); c.stroke();
+        c.beginPath(); c.moveTo(40, 176); c.lineTo(W - 40, 176); c.stroke();
+        c.setLineDash([]);
+        c.font = '600 16px "Courier New", monospace'; c.textAlign = "left";
+        c.fillText("No.  Item", 40, 160);
+        c.textAlign = "right"; c.fillText("Price", W - 40, 160);
+        c.textAlign = "left"; c.fillStyle = "#4A4A4A"; c.font = '500 16px "Courier New", monospace';
+        c.fillText("1  LITTLE MOMENT, BIG MEMORY", 40, 205);
+        c.fillText("2  HEARTS BEATING AS 1", 40, 230);
+        c.fillText("4  EVER WOULDN'T BE LONG ENOUGH", 40, 255);
+        c.textAlign = "center"; c.fillStyle = "#1E1E1E";
+        c.font = '600 30px "Cormorant Garamond", serif';
+        c.fillText("Irsyaad & Refa", W / 2, H - 190);
+        let bx = W / 2 - 130;
+        for (let i = 0; i < 40; i++) {
+          const w = 1 + prand(i) * 4;
+          c.fillStyle = "#1E1E1E"; c.fillRect(bx, H - 160, w, 44);
+          bx += w + 1 + prand(i + 3) * 3;
+        }
+        c.font = '500 14px "Courier New", monospace'; c.fillText("0 35545 62336 78 1", W / 2, H - 104);
+        c.fillStyle = "#1E1E1E"; c.fillRect(W / 2 - 58, H - 90, 116, 26);
+        c.fillStyle = "#F8F1E3"; c.font = '700 16px "Courier New", monospace';
+        c.fillText("24.12.2026", W / 2, H - 71);
+      },
+      cell(c, cl) {
+        c.fillStyle = "#FFFFFF";
+        roundedPath(c, cl.x - 6, cl.y - 6, cl.w + 12, cl.h + 12, 14); c.fill();
+        c.strokeStyle = "#1E1E1E"; c.lineWidth = 3;
+        roundedPath(c, cl.x - 6, cl.y - 6, cl.w + 12, cl.h + 12, 14); c.stroke();
+      },
+      fg() {}
+    },
+    {
+      id: "airmail", nama: "Memory Post", kat: "kekinian", radius: 0, full: true, padT: 330, padB: 270,
+      bg(c, W, H) {
+        c.fillStyle = "#F5EDE0"; c.fillRect(0, 0, W, H);
+        function stripeBand(x0, y0, w, h) {
+          c.save(); c.beginPath(); c.rect(x0, y0, w, h); c.clip();
+          for (let i = -h; i < w + h; i += 22) {
+            c.fillStyle = "#C0392B";
+            c.beginPath(); c.moveTo(x0 + i, y0); c.lineTo(x0 + i + 11, y0); c.lineTo(x0 + i + 11 - h, y0 + h); c.lineTo(x0 + i - h, y0 + h); c.closePath(); c.fill();
+            c.fillStyle = "#26418F";
+            c.beginPath(); c.moveTo(x0 + i + 11, y0); c.lineTo(x0 + i + 22, y0); c.lineTo(x0 + i + 22 - h, y0 + h); c.lineTo(x0 + i + 11 - h, y0 + h); c.closePath(); c.fill();
+          }
+          c.restore();
+        }
+        stripeBand(0, 0, 28, H);
+        stripeBand(W - 28, 0, 28, H);
+        stripeBand(0, 0, W, 26);
+        stripeBand(0, H - 26, W, 26);
+        c.textAlign = "center"; c.textBaseline = "alphabetic";
+        c.fillStyle = "#C0392B"; c.font = 'italic 700 48px "Cormorant Garamond", serif';
+        c.fillText("Greeting from", W / 2, 96);
+        c.fillStyle = "#26418F"; c.font = '800 44px Montserrat, sans-serif';
+        c.fillText("SOMEWHERE GOOD", W / 2, 148);
+        c.strokeStyle = "#C0392B"; c.lineWidth = 2; c.setLineDash([2, 6]);
+        c.beginPath(); c.moveTo(80, 174); c.lineTo(W - 80, 174); c.stroke();
+        c.setLineDash([]);
+        c.fillStyle = "#C0392B"; c.font = 'italic 700 44px "Cormorant Garamond", serif';
+        c.fillText("Glad you are here!!", W / 2, H - 124);
+        c.fillStyle = "#26418F"; c.font = '700 24px Montserrat, sans-serif';
+        c.fillText("IRSYAAD & REFA", W / 2, H - 82);
+        c.fillStyle = "#26418F"; c.font = '500 18px Montserrat, sans-serif';
+        c.fillText("24.12.2026", W / 2, H - 52);
+      },
+      full(c, cl, i, slot) {
+        c.save();
+        c.shadowColor = "rgba(80,60,30,0.22)"; c.shadowBlur = 18; c.shadowOffsetY = 8;
+        c.fillStyle = "#FFFDF8";
+        roundedPath(c, cl.x - 10, cl.y - 10, cl.w + 20, cl.h + 20, 4); c.fill();
+        c.restore();
+        const ph = cl.h - 24;
+        if (slot) drawCover(c, slot.img, cl.x, cl.y, cl.w, ph, 0);
+        else {
+          c.fillStyle = "#EFE7D8"; c.fillRect(cl.x, cl.y, cl.w, ph);
+          c.fillStyle = "rgba(122,94,48,0.35)"; c.font = '200 110px Montserrat, sans-serif';
+          c.textAlign = "center"; c.fillText("+", cl.x + cl.w / 2, cl.y + ph / 2 + 40);
+        }
+        c.fillStyle = "#FFFDF8"; c.fillRect(cl.x, cl.y + ph, cl.w, 24);
+        c.fillStyle = "#C0392B"; c.font = '700 15px Montserrat, sans-serif';
+        c.textAlign = "left"; c.textBaseline = "alphabetic";
+        c.fillText("MEMORY POST", cl.x + 4, cl.y + cl.h - 7);
+      },
+      fg() {}
+    },
+    {
+      id: "filmroll", nama: "Roll Film", kat: "kekinian", radius: 0, full: true, padT: 130, padB: 150,
+      bg(c, W, H) {
+        c.fillStyle = "#111111"; c.fillRect(0, 0, W, H);
+        for (let y = 30; y < H - 30; y += 52) {
+          [12, W - 32].forEach(function (x) {
+            c.fillStyle = "#F2EDDF";
+            roundedPath(c, x, y, 20, 28, 4); c.fill();
+            c.fillStyle = "#111111";
+            roundedPath(c, x + 5, y + 7, 10, 14, 2); c.fill();
+          });
+        }
+        c.textAlign = "left"; c.textBaseline = "alphabetic";
+        c.fillStyle = "#E3A03C"; c.font = '700 20px "Courier New", monospace';
+        c.fillText("ROLL No. 07", 56, 58);
+        c.textAlign = "right"; c.fillText("ISO 400", W - 56, 58);
+      },
+      full(c, cl, i, slot) {
+        if (slot) drawCover(c, slot.img, cl.x, cl.y, cl.w, cl.h, 0);
+        else {
+          c.fillStyle = "#1C1C1C"; c.fillRect(cl.x, cl.y, cl.w, cl.h);
+          c.fillStyle = "rgba(242,237,223,0.28)"; c.font = '200 110px Montserrat, sans-serif';
+          c.textAlign = "center"; c.fillText("+", cl.x + cl.w / 2, cl.y + cl.h / 2 + 40);
+        }
+        c.strokeStyle = "rgba(242,237,223,0.35)"; c.lineWidth = 2; c.strokeRect(cl.x, cl.y, cl.w, cl.h);
+        c.fillStyle = "#E3A03C"; c.font = '700 18px "Courier New", monospace';
+        c.textAlign = "left"; c.textBaseline = "alphabetic";
+        c.fillText("0" + (i + 1), cl.x + 8, cl.y + 22);
+      },
+      fg(c, W, H, hy, fy) {
+        c.textAlign = "center"; c.textBaseline = "alphabetic";
+        c.fillStyle = "#F4EFE2"; c.font = 'italic 700 44px "Cormorant Garamond", serif';
+        c.fillText("Irsyaad & Refa", W / 2, H - 92);
+        c.fillStyle = "#E3A03C"; c.font = '600 20px "Courier New", monospace';
+        c.fillText("24.12.2026", W / 2, H - 58);
       }
     }
   ];
