@@ -187,7 +187,7 @@
     <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
       <span class="badge bg-blue">Total QR: <b id="gameTotal">--</b></span>
       <span class="badge bg-green">Terklaim: <b id="gameClaimed">--</b></span>
-      <span class="badge bg-red">Sisa: <b id="gameLeft">--</b></span>
+      <span class="badge bg-red">Sisa Hadiah: <b id="gameLeft">--</b></span>
       <span class="badge bg-red" id="gameStatus">--</span>
     </div>
     <style>
@@ -484,10 +484,11 @@
       .from("game_state").select("active").eq("id", 1).maybeSingle();
 
     const rows = (!error && data) ? data : [];
-    const claims = rows.filter(function (r) { return r.claimed; });
+    const hadiahRows = rows.filter(function (r) { return r.kind === "hadiah"; });
+    const claims = hadiahRows.filter(function (r) { return r.claimed; });
     totalEl.textContent = rows.length;
     document.getElementById("gameClaimed").textContent = claims.length;
-    document.getElementById("gameLeft").textContent = rows.length - claims.length;
+    document.getElementById("gameLeft").textContent = hadiahRows.length - claims.length;
 
     const active = !!(st && st.active);
     const statusEl = document.getElementById("gameStatus");

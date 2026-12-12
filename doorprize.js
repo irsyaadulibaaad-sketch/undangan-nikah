@@ -123,7 +123,7 @@
       '<div class="dp-badge dp-badge-win">Selamat</div>' +
       (qr.image ? '<img class="dp-photo" src="' + esc(qr.image) + '" alt="Hadiah">' : "") +
       '<div class="dp-prize-name">' + esc(qr.prize_name || "Hadiah") + "</div>" +
-      '<div class="dp-text">Anda berhasil mengklaim hadiah ini. Tunjukkan layar ini ke panitia untuk mengambil hadiah.</div>' +
+      '<div class="dp-text">Anda berhasil mengklaim hadiah ini. <b>Screenshot halaman ini</b> dan tunjukkan ke panitia untuk mengambil hadiah, agar aman jika halaman tertutup atau aplikasi tertutup.</div>' +
       '<div class="dp-small">Diklaim oleh <b>' + esc(qr.claimed_name) + "</b></div>";
   }
 
