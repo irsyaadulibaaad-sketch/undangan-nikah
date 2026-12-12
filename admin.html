@@ -190,12 +190,37 @@
       <span class="badge bg-red">Sisa: <b id="gameLeft">--</b></span>
       <span class="badge bg-red" id="gameStatus">--</span>
     </div>
-    <div style="display:flex; gap:8px; flex-wrap:wrap;">
-      <button class="btn-primary" id="gameStartBtn" onclick="startGame()" style="width:auto; margin:0; padding:11px 18px; font-size:0.72rem;">Mulai Games</button>
+    <style>
+      .game-switch { position: relative; display: inline-block; width: 52px; height: 28px; flex: 0 0 auto; }
+      .game-switch input { opacity: 0; position: absolute; width: 0; height: 0; }
+      .game-switch .track { position: absolute; inset: 0; background: #ccc; border-radius: 50px; transition: background .2s; }
+      .game-switch .knob { position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; background: #fff; border-radius: 50%; transition: transform .2s; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+      .game-switch input:checked ~ .track { background: #8A9A7B; }
+      .game-switch input:checked ~ .knob { transform: translateX(24px); }
+    </style>
+    <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center;">
+      <label style="display:flex; align-items:center; gap:10px; cursor:pointer; margin:0; text-transform:none; letter-spacing:0;">
+        <span class="game-switch">
+          <input type="checkbox" id="gameToggle" onchange="toggleGame(this.checked)">
+          <span class="track"></span>
+          <span class="knob"></span>
+        </span>
+        <span id="gameToggleLabel" style="font-family:var(--font-sans); font-size:0.72rem; font-weight:600; letter-spacing:0.5px; color:#d9534f;">GAME: NONAKTIF</span>
+      </label>
       <button class="btn-outline" onclick="resetGameClaims()" style="width:auto; margin:0; padding:11px 18px; font-size:0.72rem; color:var(--gold-dark); border-color:var(--gold-dark);">Reset Klaim (Trial)</button>
       <button class="btn-outline" onclick="printGameQR()" style="width:auto; margin:0; padding:11px 18px; font-size:0.72rem; color:var(--gold-dark); border-color:var(--gold-dark);">Print 30 QR (3 Lembar)</button>
     </div>
     <p id="gameMsg" style="font-size:12px; color:#888; margin:12px 0 0; min-height:16px;"></p>
+    <div style="margin-top:16px; border-top:1px solid #f0ece2; padding-top:14px;">
+      <strong style="display:block; font-family:var(--font-sans); font-size:0.7rem; letter-spacing:1px; text-transform:uppercase; color:#888; margin-bottom:10px;">Klaim Hadiah</strong>
+      <div id="gameClaimsEmpty" style="font-size:0.8rem; color:#aaa;">Belum ada klaim.</div>
+      <div id="gameClaimsWrap" style="display:none; overflow-x:auto;">
+        <table style="margin:0; font-size:12px;">
+          <thead><tr><th>Nama</th><th>Hadiah</th><th>Waktu</th></tr></thead>
+          <tbody id="gameClaimsBody"></tbody>
+        </table>
+      </div>
+    </div>
   </div>
 
   <!-- TEMA SELECTOR -->
@@ -443,93 +468,123 @@
     return a;
   }
 
+  function gameEsc(v) {
+    return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
   async function loadGameStats() {
     const totalEl = document.getElementById("gameTotal");
     if (!totalEl) return;
-    const { data, error } = await supabaseClient.from("game_qr").select("claimed");
-    const { data: st } = await supabaseClient.from("game_state").select("active").eq("id", 1).maybeSingle();
-    const total = (!error && data) ? data.length : 0;
-    const claimed = (!error && data) ? data.filter(function (r) { return r.claimed; }).length : 0;
-    totalEl.textContent = total;
-    document.getElementById("gameClaimed").textContent = claimed;
-    document.getElementById("gameLeft").textContent = total - claimed;
+    const { data, error } = await supabaseClient
+      .from("game_qr")
+      .select("claimed, claimed_name, prize_name, kind, claimed_at");
+    const { data: st } = await supabaseClient
+      .from("game_state").select("active").eq("id", 1).maybeSingle();
+
+    const rows = (!error && data) ? data : [];
+    const claims = rows.filter(function (r) { return r.claimed; });
+    totalEl.textContent = rows.length;
+    document.getElementById("gameClaimed").textContent = claims.length;
+    document.getElementById("gameLeft").textContent = rows.length - claims.length;
+
+    const active = !!(st && st.active);
     const statusEl = document.getElementById("gameStatus");
-    if (!st) {
-      statusEl.textContent = "BELUM SIAP";
-      statusEl.className = "badge bg-red";
-    } else if (st.active) {
-      statusEl.textContent = "AKTIF";
-      statusEl.className = "badge bg-green";
-    } else {
-      statusEl.textContent = "NONAKTIF";
-      statusEl.className = "badge bg-red";
+    statusEl.textContent = st ? (active ? "AKTIF" : "NONAKTIF") : "BELUM SIAP";
+    statusEl.className = "badge " + (active ? "bg-green" : "bg-red");
+
+    const toggle = document.getElementById("gameToggle");
+    const toggleLabel = document.getElementById("gameToggleLabel");
+    if (toggle) toggle.checked = active;
+    if (toggleLabel) {
+      toggleLabel.textContent = "GAME: " + (active ? "AKTIF" : "NONAKTIF");
+      toggleLabel.style.color = active ? "#8A9A7B" : "#d9534f";
     }
+
+    const body = document.getElementById("gameClaimsBody");
+    const wrap = document.getElementById("gameClaimsWrap");
+    const empty = document.getElementById("gameClaimsEmpty");
+    if (body) {
+      const list = claims.slice().sort(function (a, b) {
+        return new Date(b.claimed_at || 0) - new Date(a.claimed_at || 0);
+      });
+      if (!list.length) {
+        body.innerHTML = "";
+        if (wrap) wrap.style.display = "none";
+        if (empty) empty.style.display = "block";
+      } else {
+        body.innerHTML = list.map(function (r) {
+          const hadiah = r.kind === "zonk" ? "Zonk" : (r.prize_name || "Hadiah");
+          let waktu = "-";
+          if (r.claimed_at) {
+            try {
+              waktu = new Date(r.claimed_at).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" });
+            } catch (e) {
+              waktu = r.claimed_at;
+            }
+          }
+          return "<tr><td>" + gameEsc(r.claimed_name) + "</td><td>" + gameEsc(hadiah) + "</td><td>" + gameEsc(waktu) + "</td></tr>";
+        }).join("");
+        if (wrap) wrap.style.display = "block";
+        if (empty) empty.style.display = "none";
+      }
+    }
+
     if (error) document.getElementById("gameMsg").textContent = "Catatan: " + error.message;
   }
 
-  async function startGame() {
-    const msg = document.getElementById("gameMsg");
-    const btn = document.getElementById("gameStartBtn");
-    msg.textContent = "Memproses...";
-    if (btn) btn.disabled = true;
-
+  async function ensureGameRows() {
     const { count, error } = await supabaseClient
       .from("game_qr")
       .select("*", { count: "exact", head: true });
+    if (error) throw error;
+    if (count) return count;
 
-    if (error) {
-      msg.textContent = "Gagal: " + error.message;
-      if (btn) btn.disabled = false;
-      return;
+    const items = [];
+    GAME_PRIZES.forEach(function (p) {
+      items.push({ kind: "hadiah", prize_no: p.no, prize_name: p.name, image: p.img });
+    });
+    for (let i = 1; i <= 13; i++) {
+      items.push({ kind: "zonk", prize_no: null, prize_name: null, image: "assets/doorprize/zonk" + i + ".jpg" });
     }
+    gameShuffle(items);
+    const used = {};
+    const rows = items.map(function (it) {
+      let t = gameRandToken(8);
+      while (used[t]) t = gameRandToken(8);
+      used[t] = true;
+      return {
+        token: t,
+        kind: it.kind,
+        prize_no: it.prize_no,
+        prize_name: it.prize_name,
+        image: it.image,
+        claimed: false,
+        claimed_name: null,
+        claimed_at: null
+      };
+    });
+    const { error: insErr } = await supabaseClient.from("game_qr").insert(rows);
+    if (insErr) throw insErr;
+    return rows.length;
+  }
 
-    if (!count) {
-      const items = [];
-      GAME_PRIZES.forEach(function (p) {
-        items.push({ kind: "hadiah", prize_no: p.no, prize_name: p.name, image: p.img });
-      });
-      for (let i = 1; i <= 13; i++) {
-        items.push({ kind: "zonk", prize_no: null, prize_name: null, image: "assets/doorprize/zonk" + i + ".jpg" });
-      }
-      gameShuffle(items);
-      const used = {};
-      const rows = items.map(function (it) {
-        let t = gameRandToken(8);
-        while (used[t]) t = gameRandToken(8);
-        used[t] = true;
-        return {
-          token: t,
-          kind: it.kind,
-          prize_no: it.prize_no,
-          prize_name: it.prize_name,
-          image: it.image,
-          claimed: false,
-          claimed_name: null,
-          claimed_at: null
-        };
-      });
-      const { error: insErr } = await supabaseClient.from("game_qr").insert(rows);
-      if (insErr) {
-        msg.textContent = "Gagal membuat QR: " + insErr.message;
-        if (btn) btn.disabled = false;
-        return;
-      }
+  async function toggleGame(active) {
+    const msg = document.getElementById("gameMsg");
+    msg.textContent = active ? "Mengaktifkan game..." : "Menonaktifkan game...";
+    try {
+      if (active) await ensureGameRows();
+      const { error } = await supabaseClient
+        .from("game_state")
+        .upsert({ id: 1, active: !!active, updated_at: new Date().toISOString() });
+      if (error) throw error;
+      msg.textContent = active
+        ? "Game AKTIF. QR yang discan sekarang bisa dibuka."
+        : "Game NONAKTIF. QR yang discan belum bisa dibuka.";
+    } catch (e) {
+      msg.textContent = "Gagal: " + e.message;
     }
-
-    const { error: stErr } = await supabaseClient
-      .from("game_state")
-      .upsert({ id: 1, active: true, updated_at: new Date().toISOString() });
-
-    if (stErr) {
-      msg.textContent = "Gagal mengaktifkan game: " + stErr.message;
-      if (btn) btn.disabled = false;
-      return;
-    }
-
-    msg.textContent = count
-      ? "Games diaktifkan. QR yang sudah ada tetap dipakai."
-      : "30 QR berhasil dibuat. Games dimulai!";
-    if (btn) btn.disabled = false;
     loadGameStats();
   }
 
@@ -552,6 +607,12 @@
   async function printGameQR() {
     const msg = document.getElementById("gameMsg");
     msg.textContent = "Menyiapkan QR...";
+    try {
+      await ensureGameRows();
+    } catch (e) {
+      msg.textContent = "Gagal menyiapkan QR: " + e.message;
+      return;
+    }
     const { data, error } = await supabaseClient
       .from("game_qr")
       .select("token")
