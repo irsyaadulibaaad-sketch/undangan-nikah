@@ -267,7 +267,7 @@
     <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap;">
       <div style="max-width:620px;">
         <h3 class="admin-title" style="font-size:1.5rem; margin-bottom:5px;">Print Foto A4</h3>
-        <p style="font-size:0.8rem; color:#888; margin:0; line-height:1.5;">Gabungkan foto galeri ke kertas A4. Skala mengikuti lebar frame virtual (600 px), jadi ukuran wajah tetap konsisten meskipun jumlah frame berbeda. Foto otomatis pindah ke halaman berikutnya jika kertas sudah penuh. Saat print, pilih A4, margin none, dan scale 100%.</p>
+        <p style="font-size:0.8rem; color:#888; margin:0; line-height:1.5;">Gabungkan foto galeri ke kertas A4. Skala mengikuti lebar frame virtual (600 px), jadi ukuran wajah tetap konsisten meskipun jumlah frame berbeda. Foto otomatis pindah ke halaman berikutnya jika kertas sudah penuh. Saat print, pilih A4, margin none, dan scale 100%. Untuk hasil lebih tajam, pilih skala lebih besar dan kualitas cetak High.</p>
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <button class="btn-primary" id="printBuildBtn" onclick="buildPrintLayout()" style="width:auto; margin:0; padding:11px 18px; font-size:0.72rem;">Buat Layout A4</button>
@@ -282,6 +282,8 @@
           <option value="32">Hemat — 32 mm</option>
           <option value="36" selected>Efisien — 36 mm</option>
           <option value="40">Besar — 40 mm</option>
+          <option value="48">Ekstra — 48 mm</option>
+          <option value="56">Maksimal — 56 mm</option>
         </select>
       </label>
       <label style="display:flex; align-items:center; gap:6px;"><input type="checkbox" id="printCutLines" onchange="onPrintOptionChange()" style="width:auto; accent-color:var(--gold-dark);"> Garis potong</label>
@@ -875,7 +877,7 @@
   const PRINT_MARGIN_MM = 8;
   const PRINT_GAP_MM = 3;
   const PRINT_PREVIEW_DPI = 120;
-  const PRINT_EXPORT_DPI = 300;
+  const PRINT_EXPORT_DPI = 400;
   const PRINT_CELL_MM = 600;
 
   function printSetStatus(message, isError) {
@@ -1161,7 +1163,7 @@
     for (let i = 0; i < PRINT.pages.length; i++) {
       printSetStatus("Menyiapkan halaman " + (i + 1) + "/" + PRINT.pages.length + " (300 DPI)...");
       const canvas = await renderPrintPage(PRINT.pages[i], PRINT_EXPORT_DPI, PRINT.cutLines, i, PRINT.pages.length);
-      const blob = await canvasToPrintBlob(canvas, "image/jpeg", 0.93);
+      const blob = await canvasToPrintBlob(canvas, "image/jpeg", 0.97);
       out.push({ blob, width: canvas.width, height: canvas.height });
       await new Promise(resolve => setTimeout(resolve, 0));
     }
