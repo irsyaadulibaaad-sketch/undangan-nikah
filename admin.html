@@ -138,6 +138,7 @@
   .pp-num { flex: 0 0 32px; width: 32px; height: 32px; border-radius: 50%; border: 1px solid #C9A45C; background: #FFFFFF; color: #9E7A3E; font-family: 'Cormorant Garamond', serif; font-size: 19px; font-weight: 700; line-height: 30px; text-align: center; }
   .pp-step-body { font-size: 13px; line-height: 1.62; color: #4A463F; padding-top: 4px; }
   .pp-step-body b { color: #7A5E30; font-weight: 600; }
+  .pp-step-body .pp-link { color: #7A5E30; font-weight: 600; word-break: break-all; }
   .pp-cats { list-style: none; margin: 6px 0 0; padding: 0; }
   .pp-cats li { position: relative; padding-left: 16px; margin-top: 3px; font-size: 12.5px; color: #5B564D; line-height: 1.55; }
   .pp-cats li::before { content: "◆"; position: absolute; left: 0; top: 0; font-size: 7px; color: #C9A45C; line-height: 2.8; }
@@ -149,17 +150,22 @@
   .pp-qr-sub { font-family: 'Montserrat', sans-serif; font-size: 10.5px; letter-spacing: 1.4px; color: #8A857D; margin-top: 5px; text-transform: uppercase; }
   .pp-footer { margin-top: 16px; font-family: 'Montserrat', sans-serif; font-size: 9.5px; letter-spacing: 3px; text-transform: uppercase; color: #A39C90; }
 
-  /* Papan arah */
-  .pp-papan .pp-names { font-size: 60px; }
-  .pp-papan .pp-middle { margin: auto 0; display: flex; flex-direction: column; align-items: center; width: 100%; }
-  .pp-arrow-wrap { width: 420px; height: 420px; display: flex; align-items: center; justify-content: center; }
+  /* Papan arah — A4 landscape */
+  .pp-page.pp-landscape { width: 1123px; height: 794px; padding: 44px 52px; }
+  .pp-landscape .pp-content { padding: 6px 14px 4px; }
+  .pp-landscape .pp-names { font-size: 50px; }
+  .pp-landscape .pp-date { margin-top: 4px; }
+  .pp-landscape .pp-divider { margin-top: 12px; }
+  .pp-papan-main { flex: 1; display: flex; align-items: center; justify-content: center; gap: 30px; width: 100%; min-height: 0; }
+  .pp-arrow-wrap { width: 360px; height: 360px; flex: 0 0 360px; display: flex; align-items: center; justify-content: center; }
   .pp-arrow-wrap svg { width: 100%; height: 100%; display: block; }
-  .pp-arrow-label { font-family: 'Cormorant Garamond', serif; font-size: 62px; font-weight: 700; letter-spacing: 5px; line-height: 1.05; color: #2E2C29; text-transform: uppercase; }
-  .pp-arrow-sub { font-family: 'Montserrat', sans-serif; font-size: 17px; font-weight: 500; letter-spacing: 3.5px; text-transform: uppercase; color: #9E7A3E; margin-top: 10px; }
-  .pp-papan .pp-divider { margin-top: 22px; width: 260px; }
-  .pp-info { margin-top: 14px; font-size: 12px; line-height: 1.85; color: #8A857D; max-width: 560px; }
-  .pp-time { font-family: 'Montserrat', sans-serif; font-size: 14px; font-weight: 600; letter-spacing: 3px; color: #9E7A3E; margin-top: 10px; }
-  .pp-papan .pp-footer { margin-top: auto; }
+  .pp-papan-text { flex: 1; display: flex; flex-direction: column; align-items: center; text-align: center; padding-right: 14px; }
+  .pp-arrow-label { font-family: 'Cormorant Garamond', serif; font-size: 60px; font-weight: 700; letter-spacing: 4px; line-height: 1.05; color: #2E2C29; text-transform: uppercase; }
+  .pp-arrow-sub { font-family: 'Montserrat', sans-serif; font-size: 16px; font-weight: 500; letter-spacing: 3px; text-transform: uppercase; color: #9E7A3E; margin-top: 10px; }
+  .pp-papan-text .pp-divider { margin-top: 16px; width: 240px; }
+  .pp-info { margin-top: 10px; font-size: 12px; line-height: 1.75; color: #8A857D; max-width: 520px; }
+  .pp-time { font-family: 'Montserrat', sans-serif; font-size: 13.5px; font-weight: 600; letter-spacing: 3px; color: #9E7A3E; margin-top: 8px; }
+  .pp-papan .pp-footer { margin-top: 0; }
 </style>
 </head>
 <body>
@@ -250,7 +256,7 @@
     <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap;">
       <div style="max-width:620px;">
         <h3 class="admin-title" style="font-size:1.5rem; margin-bottom:5px;">Papan Arah (Printable)</h3>
-        <p style="font-size:0.8rem; color:#888; margin:0; line-height:1.5;">Papan arah A4 dengan desain senada undangan. Ubah arah panah dan teks sesuai kebutuhan, lalu download PDF atau print untuk mengarahkan tamu menuju lokasi.</p>
+        <p style="font-size:0.8rem; color:#888; margin:0; line-height:1.5;">Papan arah A4 landscape dengan desain senada undangan. Ubah arah panah dan teks sesuai kebutuhan, lalu download PDF atau print untuk mengarahkan tamu menuju lokasi.</p>
       </div>
       <div class="pp-admin-actions" style="margin-top:0;">
         <button class="btn-primary" onclick="downloadPapanPdf()" style="width:auto; margin:0; padding:11px 18px; font-size:0.72rem;">Download PDF</button>
@@ -1563,7 +1569,7 @@ Kami sangat berharap bisa bertemu dan merayakannya bersama teman-teman sekalian.
         '<h1 class="pp-title">Panduan Ikut Doorprize Photobooth</h1>' +
         '<p class="pp-lead">Ikuti langkah mudah berikut ini.</p>' +
         '<ol class="pp-steps">' +
-          step(1, "Scan QR code di bawah, atau buka <b>halaman Photobooth</b>.") +
+          step(1, "Scan QR code di bawah, atau buka halaman Photobooth di <b class=\"pp-link\">" + esc(PHOTOBOOTH_URL) + "</b>.") +
           step(2, "Pilih model dan jumlah frame, lalu foto sebanyak mungkin.") +
           step(3, "Submit ke <b>form Doorprize</b>.") +
           step(4, "Pilih kategori foto. Ada 3 kategori:" +
@@ -1573,7 +1579,7 @@ Kami sangat berharap bisa bertemu dan merayakannya bersama teman-teman sekalian.
               "<li>Foto Pengantin (Momen Terbaik)</li>" +
             "</ul>") +
           step(5, "Submit.") +
-          step(6, "Masing-masing kategori memiliki <b>1 pemenang</b>. Pengumuman pemenang doorprize dilaksanakan pukul <b>12.00 – 13.00 WIB</b>. Ada juga <b>games seru (rahasia)</b>; MC akan memandu games <b>Cari QR Berhadiah</b>.") +
+          step(6, "Masing-masing kategori memiliki <b>1 pemenang</b>. Pengumuman pemenang doorprize dilaksanakan pukul <b>12.00 – 13.00 WIB</b>. Ada juga <b>games seru (rahasia)</b>; nanti MC akan memandu gamesnya.") +
         "</ol>" +
         '<div class="pp-qr">' +
           '<img src="' + QR_SRC + '" alt="QR halaman Photobooth" crossorigin="anonymous">' +
@@ -1605,17 +1611,19 @@ Kami sangat berharap bisa bertemu dan merayakannya bersama teman-teman sekalian.
     const alamat = (val("papanAlamat") || "").trim();
     const waktu = (val("papanWaktu") || "").trim();
 
-    return '<div class="pp-page pp-papan">' + pageFrame() +
+    return '<div class="pp-page pp-papan pp-landscape">' + pageFrame() +
       '<div class="pp-content">' +
         headerBlock() +
-        '<div class="pp-middle">' +
+        '<div class="pp-papan-main">' +
           '<div class="pp-arrow-wrap">' + arrowSvg(arah) + "</div>" +
-          '<div class="pp-arrow-label">' + esc(judul) + "</div>" +
-          (tempat ? '<div class="pp-arrow-sub">' + esc(tempat) + "</div>" : "") +
+          '<div class="pp-papan-text">' +
+            '<div class="pp-arrow-label">' + esc(judul) + "</div>" +
+            (tempat ? '<div class="pp-arrow-sub">' + esc(tempat) + "</div>" : "") +
+            '<div class="pp-divider"><i></i><b>◆</b><i></i></div>' +
+            (alamat ? '<div class="pp-info">' + esc(alamat) + "</div>" : "") +
+            (waktu ? '<div class="pp-time">' + esc(waktu) + "</div>" : "") +
+          "</div>" +
         "</div>" +
-        '<div class="pp-divider" style="margin-top:0;"><i></i><b>◆</b><i></i></div>' +
-        (alamat ? '<div class="pp-info">' + esc(alamat) + "</div>" : "") +
-        (waktu ? '<div class="pp-time">' + esc(waktu) + "</div>" : "") +
         '<div class="pp-footer">Irsyaad &amp; Refalina — 24 Desember 2026</div>' +
       "</div>" +
     "</div>";
@@ -1632,10 +1640,13 @@ Kami sangat berharap bisa bertemu dan merayakannya bersama teman-teman sekalian.
     if (!scaler || !scaler.firstElementChild) return;
     const w = wrap.clientWidth;
     if (!w) { wrap.style.height = "0px"; return; }
-    const s = Math.min(1, w / 794);
+    const pageEl = scaler.querySelector(".pp-page");
+    const baseW = pageEl && pageEl.classList.contains("pp-landscape") ? 1123 : 794;
+    const baseH = baseW === 1123 ? 794 : 1123;
+    const s = Math.min(1, w / baseW);
     scaler.style.transform = "scale(" + s + ")";
-    scaler.style.left = Math.max(0, Math.round((w - 794 * s) / 2)) + "px";
-    wrap.style.height = Math.round(1123 * s) + "px";
+    scaler.style.left = Math.max(0, Math.round((w - baseW * s) / 2)) + "px";
+    wrap.style.height = Math.round(baseH * s) + "px";
   }
 
   function fitAll() {
@@ -1662,10 +1673,13 @@ Kami sangat berharap bisa bertemu dan merayakannya bersama teman-teman sekalian.
 
   function printableDoc(pageHtml, title) {
     const css = document.getElementById("printableStyles").textContent;
+    const landscape = /class="[^"]*pp-landscape/.test(pageHtml);
+    const pageRule = landscape ? "size:A4 landscape" : "size:A4 portrait";
+    const bodySize = landscape ? "width:297mm;height:210mm;" : "width:210mm;height:297mm;";
     return "<!DOCTYPE html><html><head><meta charset=\"UTF-8\"><title>" + esc(title) + "</title>" +
       "<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">" +
       "<link href=\"https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;0,700;1,400&family=Great+Vibes&family=Montserrat:wght@300;400;500;600&display=swap\" rel=\"stylesheet\">" +
-      "<style>" + css + "\nhtml,body{margin:0;padding:0;background:#FDFCF9;} @page{size:A4 portrait;margin:0;} .pp-page{box-shadow:none !important;} @media print{html,body{width:210mm;height:297mm;}.pp-page{margin:0;}}" +
+      "<style>" + css + "\nhtml,body{margin:0;padding:0;background:#FDFCF9;} @page{" + pageRule + ";margin:0;} .pp-page{box-shadow:none !important;} @media print{html,body{" + bodySize + "}.pp-page{margin:0;}}" +
       "</style></head><body>" + pageHtml + "</body></html>";
   }
 
@@ -1673,16 +1687,19 @@ Kami sangat berharap bisa bertemu dan merayakannya bersama teman-teman sekalian.
     return new Promise(function (resolve, reject) {
       const html = getPageHtml(which);
       if (!html) { reject(new Error("Konten halaman tidak ditemukan.")); return; }
+      const landscape = /class="[^"]*pp-landscape/.test(html);
+      const FW = landscape ? 1123 : 794;
+      const FH = landscape ? 794 : 1123;
       const iframe = document.createElement("iframe");
       iframe.setAttribute("aria-hidden", "true");
-      iframe.style.cssText = "position:fixed;left:-10000px;top:0;width:794px;height:1123px;border:0;visibility:visible;opacity:1;";
+      iframe.style.cssText = "position:fixed;left:-10000px;top:0;width:" + FW + "px;height:" + FH + "px;border:0;visibility:visible;opacity:1;";
       let done = false;
       let watchdog = null;
       function finish() {
         if (done) return;
         done = true;
         if (watchdog) clearTimeout(watchdog);
-        resolve({iframe: iframe, doc: iframe.contentDocument});
+        resolve({iframe: iframe, doc: iframe.contentDocument, w: FW, h: FH, landscape: landscape});
       }
       iframe.onload = function () {
         const doc = iframe.contentDocument;
@@ -1721,8 +1738,10 @@ Kami sangat berharap bisa bertemu dan merayakannya bersama teman-teman sekalian.
     });
   }
 
-  function buildImagePdf(jpegBlob, imgW, imgH) {
+  function buildImagePdf(jpegBlob, imgW, imgH, landscape) {
     return jpegBlob.arrayBuffer().then(function (buf) {
+      const pageW = landscape ? 841.89 : 595.28;
+      const pageH = landscape ? 595.28 : 841.89;
       const encoder = new TextEncoder();
       const chunks = [];
       const offsets = [];
@@ -1739,9 +1758,9 @@ Kami sangat berharap bisa bertemu dan merayakannya bersama teman-teman sekalian.
       objStart(1); push("<< /Type /Catalog /Pages 2 0 R >>"); objEnd();
       objStart(2); push("<< /Type /Pages /Kids [3 0 R] /Count 1 >>"); objEnd();
       objStart(3);
-      push("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>");
+      push("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + pageW + " " + pageH + "] /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>");
       objEnd();
-      const content = "q 595.28 0 0 841.89 0 0 cm /Im0 Do Q";
+      const content = "q " + pageW + " 0 0 " + pageH + " 0 0 cm /Im0 Do Q";
       objStart(4);
       push("<< /Length " + content.length + " >>\nstream\n" + content + "\nendstream");
       objEnd();
@@ -1785,17 +1804,17 @@ Kami sangat berharap bisa bertemu dan merayakannya bersama teman-teman sekalian.
         useCORS: true,
         backgroundColor: "#FDFCF9",
         logging: false,
-        width: 794,
-        height: 1123,
-        windowWidth: 794,
-        windowHeight: 1123
+        width: mounted.w,
+        height: mounted.h,
+        windowWidth: mounted.w,
+        windowHeight: mounted.h
       });
       const jpeg = await new Promise(function (resolve, reject) {
         canvas.toBlob(function (blob) {
           blob ? resolve(blob) : reject(new Error("Gagal membuat gambar."));
         }, "image/jpeg", 0.95);
       });
-      const pdf = await buildImagePdf(jpeg, canvas.width, canvas.height);
+      const pdf = await buildImagePdf(jpeg, canvas.width, canvas.height, mounted.landscape);
       const url = URL.createObjectURL(pdf);
       const a = document.createElement("a");
       a.href = url;
