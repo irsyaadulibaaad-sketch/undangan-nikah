@@ -91,6 +91,15 @@
   .bc-result { width: 100%; height: 220px; padding: 15px; border: 1px solid #ddd; border-radius: 6px; font-family: monospace; font-size: 12px; line-height: 1.5; background: var(--bg-cream); resize: vertical; }
   .btn-copy { background: var(--gold-dark); color: #fff; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; font-family: var(--font-sans); font-weight: 600; letter-spacing: 1px; font-size: 0.8rem; transition: 0.3s; margin-top: 10px; }
   .btn-copy:hover { background: var(--gold-mid); }
+
+  /* ===== PANDUAN DOORPRIZE, PHOTOBOOTH & GAMES ===== */
+  .guide-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; margin-top: 16px; }
+  .guide-box { background: var(--bg-cream); border: 1px solid #eee; border-radius: 8px; padding: 16px 18px; }
+  .guide-box h4 { font-family: var(--font-serif); font-size: 1.15rem; font-weight: 600; color: var(--gold-dark); margin: 0 0 10px; }
+  .guide-box ol { margin: 0 0 10px; padding-left: 20px; font-family: var(--font-sans); font-size: 0.78rem; line-height: 1.65; color: #555; }
+  .guide-box ol li { margin-bottom: 6px; }
+  .guide-box b { color: var(--gold-dark); font-weight: 600; }
+  .guide-note { font-family: var(--font-sans); font-size: 0.72rem; line-height: 1.55; color: #888; background: #fff; border-left: 3px solid var(--gold-mid); padding: 8px 10px; border-radius: 4px; margin: 10px 0 0; }
 </style>
 </head>
 <body>
@@ -155,6 +164,50 @@
         <input type="checkbox" id="toggleDoa" onchange="updateStatus('doa_active', this.checked)">
         <span class="slider"></span>
       </label>
+    </div>
+  </div>
+
+  <!-- PANDUAN DOORPRIZE, PHOTOBOOTH & GAMES -->
+  <div id="panduanCard" style="margin-bottom: 25px; background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.03); border: 1px solid #eee;">
+    <strong style="display:block; font-family: var(--font-serif); font-size: 1.4rem; color: var(--gold-dark); margin-bottom: 6px;">Panduan Mengikuti Doorprize, Photobooth &amp; Games</strong>
+    <p style="font-size: 0.8rem; color: #888; margin: 0; line-height: 1.6;">Alur singkat untuk tamu dan panitia. Pastikan tombol/toggle terkait sudah aktif sebelum acara dimulai.</p>
+
+    <div class="guide-grid">
+      <div class="guide-box">
+        <h4>1. Photobooth &amp; Doorprize Foto</h4>
+        <ol>
+          <li>Admin mengaktifkan <b>Akses Tombol Photobooth</b> di menu Pengaturan Tampilan.</li>
+          <li>Tamu membuka undangan, menggulir ke bagian <b>Taman Doa</b>, lalu menekan tombol <b>Buka Photobooth &amp; Ikut Doorprize</b>.</li>
+          <li>Pilih <b>Jumlah Frame</b> (1, 3, 4, 5, atau 6), <b>Gaya Frame</b>, lalu pilih sumber foto: <b>Galeri HP</b> atau <b>Kamera Live</b> (bisa ganti kamera depan/belakang).</li>
+          <li>Atur foto pada slot yang tersedia, lalu klik <b>Download</b> atau <b>Share</b> untuk menyimpan hasil photobooth.</li>
+          <li>Isi form <b>Ikuti Doorprize</b>: Nama Lengkap (sesuai undangan), Kategori Foto, upload foto (maks 5MB), dan opsional pesan suara maksimal 60 detik.</li>
+          <li>Klik <b>Upload &amp; Ikut Doorprize</b>. Setelah berhasil, tamu diarahkan ke <b>Galeri Bersama</b>.</li>
+        </ol>
+        <p class="guide-note">Kategori lomba: Bersama Pengantin, Momen Seru Tamu di Pernikahan, dan Foto Pengantin. Masing-masing kategori memiliki 1 pemenang pilihan pengantin (maksimal 2 pemenang per kategori). Daftar foto masuk ke kartu <b>Doorprize Winners</b> di dashboard ini.</p>
+      </div>
+
+      <div class="guide-box">
+        <h4>2. Cari QR Berhadiah</h4>
+        <ol>
+          <li>Admin mengaktifkan toggle <b>GAME</b> pada kartu <b>Game Cari QR Berhadiah</b> di dashboard ini.</li>
+          <li>Klik tombol <b>Print 30 QR (3 Lembar)</b>, lalu cetak. Total 30 QR: <b>17 hadiah + 13 zonk</b>, 10 QR per lembar A4.</li>
+          <li>Sembunyikan atau sebar QR di area acara. Tamu memindai QR dengan kamera HP hingga terbuka halaman <b>Cari QR Berhadiah</b>.</li>
+          <li>Tamu mengisi <b>Nama Lengkap</b>, lalu menekan <b>Klaim Hadiah</b> / <b>Klaim Sekarang</b>.</li>
+          <li>Jika berhadiah, tamu <b>screenshot halaman hasil</b> lalu menunjukkannya ke panitia untuk mengambil hadiah. Jika zonk, muncul pesan <b>Belum Beruntung</b>.</li>
+        </ol>
+        <p class="guide-note">1 QR hanya bisa diklaim 1 kali. Pantau <b>Total QR, Terklaim, Sisa Hadiah</b>, dan daftar <b>Klaim Hadiah</b> di kartu game. Gunakan <b>Reset Klaim (Trial)</b> untuk uji coba sebelum acara (posisi hadiah tidak berubah). Jika game NONAKTIF, tamu melihat pesan <b>Games Belum Dimulai</b>.</p>
+      </div>
+
+      <div class="guide-box">
+        <h4>3. Mini Game di Undangan</h4>
+        <ol>
+          <li><b>The Journey</b>: bantu pangeran membawa putrinya melewati rintangan. Tamu cukup <b>tap layar atau tekan Spasi</b> untuk melompat.</li>
+          <li><b>Jump Sky</b>: bantu pasangan melompat mencapai pelaminan. Tamu <b>miringkan HP</b> (aktifkan sensor lewat tombol <b>Aktifkan Sensor</b> bila diminta) atau <b>sentuh layar</b> kiri/kanan untuk mengarahkan lompatan.</li>
+          <li>Semakin tinggi skor, semakin cepat permainan dan latar/level ikut berubah.</li>
+          <li>Saat permainan selesai, tamu dapat mengisi nama untuk masuk ke <b>papan peringkat (Top 10)</b> tiap game.</li>
+        </ol>
+        <p class="guide-note">Kedua mini game dapat dimainkan langsung di bagian <b>Mini Game</b> pada halaman undangan, tanpa perlu mengaktifkan toggle apa pun. Skor tersimpan di Supabase; bila koneksi gagal, skor ditampilkan dari penyimpanan lokal perangkat.</p>
+      </div>
     </div>
   </div>
 
