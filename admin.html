@@ -7,8 +7,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;600&family=Montserrat:wght@300;400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <style>
   /* CSS Tekstur Kertas Linen (Sama seperti amplop) */
   body { 
@@ -92,14 +94,72 @@
   .btn-copy { background: var(--gold-dark); color: #fff; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; font-family: var(--font-sans); font-weight: 600; letter-spacing: 1px; font-size: 0.8rem; transition: 0.3s; margin-top: 10px; }
   .btn-copy:hover { background: var(--gold-mid); }
 
-  /* ===== PANDUAN DOORPRIZE, PHOTOBOOTH & GAMES ===== */
-  .guide-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; margin-top: 16px; }
-  .guide-box { background: var(--bg-cream); border: 1px solid #eee; border-radius: 8px; padding: 16px 18px; }
-  .guide-box h4 { font-family: var(--font-serif); font-size: 1.15rem; font-weight: 600; color: var(--gold-dark); margin: 0 0 10px; }
-  .guide-box ol { margin: 0 0 10px; padding-left: 20px; font-family: var(--font-sans); font-size: 0.78rem; line-height: 1.65; color: #555; }
-  .guide-box ol li { margin-bottom: 6px; }
-  .guide-box b { color: var(--gold-dark); font-weight: 600; }
-  .guide-note { font-family: var(--font-sans); font-size: 0.72rem; line-height: 1.55; color: #888; background: #fff; border-left: 3px solid var(--gold-mid); padding: 8px 10px; border-radius: 4px; margin: 10px 0 0; }
+  /* ===== PANDUAN PRINTABLE & PAPAN ARAH (ADMIN UI) ===== */
+  .pp-admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-top: 14px; }
+  .pp-admin-field label { display: block; font-size: 0.7rem; color: var(--text-muted); font-weight: 600; letter-spacing: 0.5px; margin-bottom: 5px; text-transform: uppercase; }
+  .pp-admin-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+  .pp-msg { font-size: 12px; color: #888; margin: 10px 0 0; min-height: 16px; }
+  .print-preview-wrap { position: relative; width: 100%; margin-top: 16px; overflow: hidden; background: var(--bg-dark); border: 1px solid #eee; border-radius: 8px; }
+  .print-preview-scaler { position: absolute; top: 0; left: 0; transform-origin: top left; }
+  .print-preview-scaler .pp-page { box-shadow: none; }
+</style>
+<style id="printableStyles">
+  /* ===== A4 PRINTABLE — GAYA SAMA DENGAN UNDANGAN (IVORY MINIMAL) ===== */
+  .pp-page { position: relative; box-sizing: border-box; width: 794px; height: 1123px; padding: 54px 56px; overflow: hidden;
+    background-color: #FDFCF9;
+    background-image:
+      repeating-linear-gradient(0deg, rgba(120,100,60,0.028) 0 1px, transparent 1px 3px),
+      repeating-linear-gradient(90deg, rgba(120,100,60,0.028) 0 1px, transparent 1px 3px);
+    color: #2E2C29; font-family: 'Montserrat', sans-serif; line-height: 1.5;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .pp-page * { box-sizing: border-box; }
+  .pp-frame { position: absolute; inset: 22px; border: 1.5px solid #C9A45C; pointer-events: none; }
+  .pp-frame::after { content: ""; position: absolute; inset: 7px; border: 1px solid rgba(201,164,92,0.42); }
+  .pp-corner { position: absolute; width: 62px; height: 62px; color: #C9A45C; z-index: 2; }
+  .pp-corner.tl { top: 28px; left: 28px; }
+  .pp-corner.tr { top: 28px; right: 28px; transform: scaleX(-1); }
+  .pp-corner.bl { bottom: 28px; left: 28px; transform: scaleY(-1); }
+  .pp-corner.br { bottom: 28px; right: 28px; transform: scale(-1); }
+
+  .pp-content { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; height: 100%; text-align: center; padding: 12px 16px 6px; }
+  .pp-eyebrow { font-family: 'Montserrat', sans-serif; font-size: 11px; letter-spacing: 7px; text-transform: uppercase; color: #9E7A3E; font-weight: 500; }
+  .pp-names { font-family: 'Great Vibes', cursive; font-size: 56px; line-height: 1.08; color: #2E2C29; margin-top: 6px; font-weight: 400; }
+  .pp-date { font-family: 'Montserrat', sans-serif; font-size: 12px; letter-spacing: 6px; color: #8A857D; font-weight: 500; margin-top: 8px; }
+  .pp-divider { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 18px; width: 220px; }
+  .pp-divider i { display: block; flex: 1; height: 1px; background: #C9A45C; opacity: 0.55; }
+  .pp-divider b { color: #C9A45C; font-size: 9px; font-weight: 400; line-height: 1; }
+
+  .pp-title { font-family: 'Cormorant Garamond', serif; font-size: 36px; line-height: 1.15; font-weight: 600; color: #2E2C29; margin-top: 20px; }
+  .pp-lead { font-family: 'Montserrat', sans-serif; font-size: 12px; color: #8A857D; margin-top: 6px; }
+
+  .pp-steps { list-style: none; width: 100%; max-width: 650px; margin: 22px 0 0; padding: 0; text-align: left; display: flex; flex-direction: column; gap: 12px; }
+  .pp-step { display: flex; align-items: flex-start; gap: 14px; }
+  .pp-num { flex: 0 0 32px; width: 32px; height: 32px; border-radius: 50%; border: 1px solid #C9A45C; background: #FFFFFF; color: #9E7A3E; font-family: 'Cormorant Garamond', serif; font-size: 19px; font-weight: 700; line-height: 30px; text-align: center; }
+  .pp-step-body { font-size: 13px; line-height: 1.62; color: #4A463F; padding-top: 4px; }
+  .pp-step-body b { color: #7A5E30; font-weight: 600; }
+  .pp-cats { list-style: none; margin: 6px 0 0; padding: 0; }
+  .pp-cats li { position: relative; padding-left: 16px; margin-top: 3px; font-size: 12.5px; color: #5B564D; line-height: 1.55; }
+  .pp-cats li::before { content: "◆"; position: absolute; left: 0; top: 0; font-size: 7px; color: #C9A45C; line-height: 2.8; }
+
+  .pp-qr { margin-top: auto; display: flex; align-items: center; gap: 20px; background: #FFFFFF; border: 1px solid #E5DFD3; border-radius: 10px; padding: 16px 26px 16px 18px; box-shadow: 0 6px 24px rgba(60,50,30,0.05); }
+  .pp-qr img { width: 136px; height: 136px; display: block; }
+  .pp-qr-text { text-align: left; }
+  .pp-qr-title { font-family: 'Cormorant Garamond', serif; font-size: 25px; font-weight: 600; color: #9E7A3E; line-height: 1.1; }
+  .pp-qr-sub { font-family: 'Montserrat', sans-serif; font-size: 10.5px; letter-spacing: 1.4px; color: #8A857D; margin-top: 5px; text-transform: uppercase; }
+  .pp-footer { margin-top: 16px; font-family: 'Montserrat', sans-serif; font-size: 9.5px; letter-spacing: 3px; text-transform: uppercase; color: #A39C90; }
+
+  /* Papan arah */
+  .pp-papan .pp-names { font-size: 60px; }
+  .pp-papan .pp-middle { margin: auto 0; display: flex; flex-direction: column; align-items: center; width: 100%; }
+  .pp-arrow-wrap { width: 420px; height: 420px; display: flex; align-items: center; justify-content: center; }
+  .pp-arrow-wrap svg { width: 100%; height: 100%; display: block; }
+  .pp-arrow-label { font-family: 'Cormorant Garamond', serif; font-size: 62px; font-weight: 700; letter-spacing: 5px; line-height: 1.05; color: #2E2C29; text-transform: uppercase; }
+  .pp-arrow-sub { font-family: 'Montserrat', sans-serif; font-size: 17px; font-weight: 500; letter-spacing: 3.5px; text-transform: uppercase; color: #9E7A3E; margin-top: 10px; }
+  .pp-papan .pp-divider { margin-top: 22px; width: 260px; }
+  .pp-info { margin-top: 14px; font-size: 12px; line-height: 1.85; color: #8A857D; max-width: 560px; }
+  .pp-time { font-family: 'Montserrat', sans-serif; font-size: 14px; font-weight: 600; letter-spacing: 3px; color: #9E7A3E; margin-top: 10px; }
+  .pp-papan .pp-footer { margin-top: auto; }
 </style>
 </head>
 <body>
@@ -167,47 +227,68 @@
     </div>
   </div>
 
-  <!-- PANDUAN DOORPRIZE, PHOTOBOOTH & GAMES -->
+  <!-- PANDUAN DOORPRIZE PHOTOBOOTH (PRINTABLE) -->
   <div id="panduanCard" style="margin-bottom: 25px; background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.03); border: 1px solid #eee;">
-    <strong style="display:block; font-family: var(--font-serif); font-size: 1.4rem; color: var(--gold-dark); margin-bottom: 6px;">Panduan Mengikuti Doorprize, Photobooth &amp; Games</strong>
-    <p style="font-size: 0.8rem; color: #888; margin: 0; line-height: 1.6;">Alur singkat untuk tamu dan panitia. Pastikan tombol/toggle terkait sudah aktif sebelum acara dimulai.</p>
-
-    <div class="guide-grid">
-      <div class="guide-box">
-        <h4>1. Photobooth &amp; Doorprize Foto</h4>
-        <ol>
-          <li>Admin mengaktifkan <b>Akses Tombol Photobooth</b> di menu Pengaturan Tampilan.</li>
-          <li>Tamu membuka undangan, menggulir ke bagian <b>Taman Doa</b>, lalu menekan tombol <b>Buka Photobooth &amp; Ikut Doorprize</b>.</li>
-          <li>Pilih <b>Jumlah Frame</b> (1, 3, 4, 5, atau 6), <b>Gaya Frame</b>, lalu pilih sumber foto: <b>Galeri HP</b> atau <b>Kamera Live</b> (bisa ganti kamera depan/belakang).</li>
-          <li>Atur foto pada slot yang tersedia, lalu klik <b>Download</b> atau <b>Share</b> untuk menyimpan hasil photobooth.</li>
-          <li>Isi form <b>Ikuti Doorprize</b>: Nama Lengkap (sesuai undangan), Kategori Foto, upload foto (maks 5MB), dan opsional pesan suara maksimal 60 detik.</li>
-          <li>Klik <b>Upload &amp; Ikut Doorprize</b>. Setelah berhasil, tamu diarahkan ke <b>Galeri Bersama</b>.</li>
-        </ol>
-        <p class="guide-note">Kategori lomba: Bersama Pengantin, Momen Seru Tamu di Pernikahan, dan Foto Pengantin. Masing-masing kategori memiliki 1 pemenang pilihan pengantin (maksimal 2 pemenang per kategori). Daftar foto masuk ke kartu <b>Doorprize Winners</b> di dashboard ini.</p>
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap;">
+      <div style="max-width:620px;">
+        <h3 class="admin-title" style="font-size:1.5rem; margin-bottom:5px;">Panduan Doorprize Photobooth</h3>
+        <p style="font-size:0.8rem; color:#888; margin:0; line-height:1.5;">Poster A4 siap cetak dengan gaya yang sama seperti undangan. Berisi langkah mengikuti doorprize photobooth, 3 kategori foto, jadwal pengumuman, dan QR menuju halaman Photobooth.</p>
       </div>
-
-      <div class="guide-box">
-        <h4>2. Cari QR Berhadiah</h4>
-        <ol>
-          <li>Admin mengaktifkan toggle <b>GAME</b> pada kartu <b>Game Cari QR Berhadiah</b> di dashboard ini.</li>
-          <li>Klik tombol <b>Print 30 QR (3 Lembar)</b>, lalu cetak. Total 30 QR: <b>17 hadiah + 13 zonk</b>, 10 QR per lembar A4.</li>
-          <li>Sembunyikan atau sebar QR di area acara. Tamu memindai QR dengan kamera HP hingga terbuka halaman <b>Cari QR Berhadiah</b>.</li>
-          <li>Tamu mengisi <b>Nama Lengkap</b>, lalu menekan <b>Klaim Hadiah</b> / <b>Klaim Sekarang</b>.</li>
-          <li>Jika berhadiah, tamu <b>screenshot halaman hasil</b> lalu menunjukkannya ke panitia untuk mengambil hadiah. Jika zonk, muncul pesan <b>Belum Beruntung</b>.</li>
-        </ol>
-        <p class="guide-note">1 QR hanya bisa diklaim 1 kali. Pantau <b>Total QR, Terklaim, Sisa Hadiah</b>, dan daftar <b>Klaim Hadiah</b> di kartu game. Gunakan <b>Reset Klaim (Trial)</b> untuk uji coba sebelum acara (posisi hadiah tidak berubah). Jika game NONAKTIF, tamu melihat pesan <b>Games Belum Dimulai</b>.</p>
+      <div class="pp-admin-actions" style="margin-top:0;">
+        <button class="btn-primary" onclick="downloadPanduanPdf()" style="width:auto; margin:0; padding:11px 18px; font-size:0.72rem;">Download PDF</button>
+        <button class="btn-outline" onclick="printPanduan()" style="width:auto; margin:0; padding:11px 18px; font-size:0.72rem; color:var(--gold-dark); border-color:var(--gold-dark);">Print</button>
       </div>
+    </div>
+    <p id="panduanMsg" class="pp-msg"></p>
+    <div class="print-preview-wrap">
+      <div class="print-preview-scaler" id="panduanPreview"></div>
+    </div>
+  </div>
 
-      <div class="guide-box">
-        <h4>3. Mini Game di Undangan</h4>
-        <ol>
-          <li><b>The Journey</b>: bantu pangeran membawa putrinya melewati rintangan. Tamu cukup <b>tap layar atau tekan Spasi</b> untuk melompat.</li>
-          <li><b>Jump Sky</b>: bantu pasangan melompat mencapai pelaminan. Tamu <b>miringkan HP</b> (aktifkan sensor lewat tombol <b>Aktifkan Sensor</b> bila diminta) atau <b>sentuh layar</b> kiri/kanan untuk mengarahkan lompatan.</li>
-          <li>Semakin tinggi skor, semakin cepat permainan dan latar/level ikut berubah.</li>
-          <li>Saat permainan selesai, tamu dapat mengisi nama untuk masuk ke <b>papan peringkat (Top 10)</b> tiap game.</li>
-        </ol>
-        <p class="guide-note">Kedua mini game dapat dimainkan langsung di bagian <b>Mini Game</b> pada halaman undangan, tanpa perlu mengaktifkan toggle apa pun. Skor tersimpan di Supabase; bila koneksi gagal, skor ditampilkan dari penyimpanan lokal perangkat.</p>
+  <!-- PAPAN ARAH (PRINTABLE) -->
+  <div id="papanCard" style="margin-bottom: 25px; background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.03); border: 1px solid #eee;">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap;">
+      <div style="max-width:620px;">
+        <h3 class="admin-title" style="font-size:1.5rem; margin-bottom:5px;">Papan Arah (Printable)</h3>
+        <p style="font-size:0.8rem; color:#888; margin:0; line-height:1.5;">Papan arah A4 dengan desain senada undangan. Ubah arah panah dan teks sesuai kebutuhan, lalu download PDF atau print untuk mengarahkan tamu menuju lokasi.</p>
       </div>
+      <div class="pp-admin-actions" style="margin-top:0;">
+        <button class="btn-primary" onclick="downloadPapanPdf()" style="width:auto; margin:0; padding:11px 18px; font-size:0.72rem;">Download PDF</button>
+        <button class="btn-outline" onclick="printPapan()" style="width:auto; margin:0; padding:11px 18px; font-size:0.72rem; color:var(--gold-dark); border-color:var(--gold-dark);">Print</button>
+      </div>
+    </div>
+
+    <div class="pp-admin-grid">
+      <div class="pp-admin-field">
+        <label for="papanArah">Arah Panah</label>
+        <select id="papanArah" onchange="renderPapan()">
+          <option value="kanan">Kanan</option>
+          <option value="kiri">Kiri</option>
+          <option value="atas">Atas</option>
+          <option value="bawah">Bawah</option>
+        </select>
+      </div>
+      <div class="pp-admin-field">
+        <label for="papanJudul">Judul</label>
+        <input type="text" id="papanJudul" value="MENUJU VENUE" maxlength="30" oninput="renderPapan()">
+      </div>
+      <div class="pp-admin-field">
+        <label for="papanTempat">Nama Tempat</label>
+        <input type="text" id="papanTempat" value="Rumah Makan Alam Pilemburan" maxlength="60" oninput="renderPapan()">
+      </div>
+      <div class="pp-admin-field">
+        <label for="papanAlamat">Alamat / Keterangan</label>
+        <input type="text" id="papanAlamat" value="Jl. Raya Gadobangkong No.112, Gadobangkong, Kab. Bandung Barat" maxlength="120" oninput="renderPapan()">
+      </div>
+      <div class="pp-admin-field">
+        <label for="papanWaktu">Waktu Acara</label>
+        <input type="text" id="papanWaktu" value="11.00 – 13.00 WIB" maxlength="50" oninput="renderPapan()">
+      </div>
+    </div>
+
+    <p id="papanMsg" class="pp-msg"></p>
+    <div class="print-preview-wrap">
+      <div class="print-preview-scaler" id="papanPreview"></div>
     </div>
   </div>
 
@@ -1436,6 +1517,348 @@ Kami sangat berharap bisa bertemu dan merayakannya bersama teman-teman sekalian.
       alert("Gagal menyalin teks: " + err);
     });
   }
+</script>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ===== PANDUAN & PAPAN ARAH — PRINTABLE / PDF ===== */
+  const PHOTOBOOTH_URL = new URL("photobooth.html", location.href).href;
+  const QR_SRC = "https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=" + encodeURIComponent(PHOTOBOOTH_URL);
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c];
+    });
+  }
+
+  function corner(cls) {
+    return '<svg class="pp-corner ' + cls + '" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+      '<path d="M62 6H24C14 6 6 14 6 24V62" stroke="currentColor" stroke-width="1.5"/>' +
+      '<path d="M52 14H26C20 14 14 20 14 26V52" stroke="currentColor" stroke-width="1" opacity="0.55"/>' +
+      '<circle cx="14" cy="14" r="2.4" fill="currentColor"/>' +
+      "</svg>";
+  }
+
+  function pageFrame() {
+    return '<div class="pp-frame"></div>' + corner("tl") + corner("tr") + corner("bl") + corner("br");
+  }
+
+  function headerBlock() {
+    return '<div class="pp-eyebrow">The Wedding Of</div>' +
+      '<div class="pp-names">Irsyaad &amp; Refalina</div>' +
+      '<div class="pp-date">24 . 12 . 2026</div>' +
+      '<div class="pp-divider"><i></i><b>◆</b><i></i></div>';
+  }
+
+  function step(n, body) {
+    return '<li class="pp-step"><span class="pp-num">' + n + '</span><div class="pp-step-body">' + body + "</div></li>";
+  }
+
+  function panduanHtml() {
+    return '<div class="pp-page pp-panduan">' + pageFrame() +
+      '<div class="pp-content">' +
+        headerBlock() +
+        '<h1 class="pp-title">Panduan Ikut Doorprize Photobooth</h1>' +
+        '<p class="pp-lead">Ikuti langkah mudah berikut ini.</p>' +
+        '<ol class="pp-steps">' +
+          step(1, "Scan QR code di bawah, atau buka <b>halaman Photobooth</b>.") +
+          step(2, "Pilih model dan jumlah frame, lalu foto sebanyak mungkin.") +
+          step(3, "Submit ke <b>form Doorprize</b>.") +
+          step(4, "Pilih kategori foto. Ada 3 kategori:" +
+            '<ul class="pp-cats">' +
+              "<li>Foto Bersama Pengantin</li>" +
+              "<li>Momen Seru Tamu di Pernikahan</li>" +
+              "<li>Foto Pengantin (Momen Terbaik)</li>" +
+            "</ul>") +
+          step(5, "Submit.") +
+          step(6, "Masing-masing kategori memiliki <b>1 pemenang</b>. Pengumuman pemenang doorprize dilaksanakan pukul <b>12.00 – 13.00 WIB</b>. Ada juga <b>games seru (rahasia)</b>; MC akan memandu games <b>Cari QR Berhadiah</b>.") +
+        "</ol>" +
+        '<div class="pp-qr">' +
+          '<img src="' + QR_SRC + '" alt="QR halaman Photobooth" crossorigin="anonymous">' +
+          '<div class="pp-qr-text">' +
+            '<div class="pp-qr-title">Scan QR Code</div>' +
+            '<div class="pp-qr-sub">untuk membuka halaman Photobooth</div>' +
+          "</div>" +
+        "</div>" +
+        '<div class="pp-footer">Irsyaad &amp; Refalina — 24 Desember 2026</div>' +
+      "</div>" +
+    "</div>";
+  }
+
+  function arrowSvg(dir) {
+    const deg = {kanan: 0, kiri: 180, atas: -90, bawah: 90}[dir];
+    return '<svg viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg">' +
+      '<g transform="rotate(' + (deg == null ? 0 : deg) + ' 200 200)">' +
+        '<line x1="62" y1="200" x2="322" y2="200" stroke="#9E7A3E" stroke-width="22" stroke-linecap="round"/>' +
+        '<path d="M248 114 L338 200 L248 286" fill="none" stroke="#9E7A3E" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>' +
+      "</g>" +
+    "</svg>";
+  }
+
+  function papanHtml() {
+    const val = function (id) { const el = document.getElementById(id); return el ? el.value : ""; };
+    const arah = val("papanArah") || "kanan";
+    const judul = (val("papanJudul") || "").trim() || "MENUJU VENUE";
+    const tempat = (val("papanTempat") || "").trim();
+    const alamat = (val("papanAlamat") || "").trim();
+    const waktu = (val("papanWaktu") || "").trim();
+
+    return '<div class="pp-page pp-papan">' + pageFrame() +
+      '<div class="pp-content">' +
+        headerBlock() +
+        '<div class="pp-middle">' +
+          '<div class="pp-arrow-wrap">' + arrowSvg(arah) + "</div>" +
+          '<div class="pp-arrow-label">' + esc(judul) + "</div>" +
+          (tempat ? '<div class="pp-arrow-sub">' + esc(tempat) + "</div>" : "") +
+        "</div>" +
+        '<div class="pp-divider" style="margin-top:0;"><i></i><b>◆</b><i></i></div>' +
+        (alamat ? '<div class="pp-info">' + esc(alamat) + "</div>" : "") +
+        (waktu ? '<div class="pp-time">' + esc(waktu) + "</div>" : "") +
+        '<div class="pp-footer">Irsyaad &amp; Refalina — 24 Desember 2026</div>' +
+      "</div>" +
+    "</div>";
+  }
+
+  const previews = {
+    panduan: document.getElementById("panduanPreview"),
+    papan: document.getElementById("papanPreview")
+  };
+
+  function fitOne(wrap) {
+    if (!wrap) return;
+    const scaler = wrap.querySelector(".print-preview-scaler");
+    if (!scaler || !scaler.firstElementChild) return;
+    const w = wrap.clientWidth;
+    if (!w) { wrap.style.height = "0px"; return; }
+    const s = Math.min(1, w / 794);
+    scaler.style.transform = "scale(" + s + ")";
+    scaler.style.left = Math.max(0, Math.round((w - 794 * s) / 2)) + "px";
+    wrap.style.height = Math.round(1123 * s) + "px";
+  }
+
+  function fitAll() {
+    document.querySelectorAll(".print-preview-wrap").forEach(fitOne);
+  }
+
+  window.renderPanduan = function () {
+    if (!previews.panduan) return;
+    previews.panduan.innerHTML = panduanHtml();
+    fitOne(previews.panduan.parentElement);
+  };
+
+  window.renderPapan = function () {
+    if (!previews.papan) return;
+    previews.papan.innerHTML = papanHtml();
+    fitOne(previews.papan.parentElement);
+  };
+
+  function getPageHtml(which) {
+    const scaler = previews[which];
+    const page = scaler && scaler.querySelector(".pp-page");
+    return page ? page.outerHTML : "";
+  }
+
+  function printableDoc(pageHtml, title) {
+    const css = document.getElementById("printableStyles").textContent;
+    return "<!DOCTYPE html><html><head><meta charset=\"UTF-8\"><title>" + esc(title) + "</title>" +
+      "<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">" +
+      "<link href=\"https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;0,700;1,400&family=Great+Vibes&family=Montserrat:wght@300;400;500;600&display=swap\" rel=\"stylesheet\">" +
+      "<style>" + css + "\nhtml,body{margin:0;padding:0;background:#FDFCF9;} @page{size:A4 portrait;margin:0;} .pp-page{box-shadow:none !important;} @media print{html,body{width:210mm;height:297mm;}.pp-page{margin:0;}}" +
+      "</style></head><body>" + pageHtml + "</body></html>";
+  }
+
+  function mountHiddenPage(which, title) {
+    return new Promise(function (resolve, reject) {
+      const html = getPageHtml(which);
+      if (!html) { reject(new Error("Konten halaman tidak ditemukan.")); return; }
+      const iframe = document.createElement("iframe");
+      iframe.setAttribute("aria-hidden", "true");
+      iframe.style.cssText = "position:fixed;left:-10000px;top:0;width:794px;height:1123px;border:0;visibility:visible;opacity:1;";
+      let done = false;
+      let watchdog = null;
+      function finish() {
+        if (done) return;
+        done = true;
+        if (watchdog) clearTimeout(watchdog);
+        resolve({iframe: iframe, doc: iframe.contentDocument});
+      }
+      iframe.onload = function () {
+        const doc = iframe.contentDocument;
+        if (!doc) { finish(); return; }
+        const fontsReady = (doc.fonts && doc.fonts.ready) ? doc.fonts.ready : Promise.resolve();
+        const loads = [];
+        if (doc.fonts && doc.fonts.load) {
+          loads.push(doc.fonts.load('600 36px "Cormorant Garamond"').catch(function () {}));
+          loads.push(doc.fonts.load('56px "Great Vibes"').catch(function () {}));
+          loads.push(doc.fonts.load('13px "Montserrat"').catch(function () {}));
+          loads.push(doc.fonts.load('600 13px "Montserrat"').catch(function () {}));
+        }
+        Promise.all(loads).then(function () { return fontsReady; }).then(function () {
+          const imgs = Array.from(doc.images || []);
+          let pending = imgs.length;
+          if (!pending) { finish(); return; }
+          let settled = false;
+          function step() {
+            if (settled) return;
+            if (--pending <= 0) { settled = true; finish(); }
+          }
+          imgs.forEach(function (img) {
+            if (img.complete && img.naturalWidth > 0) { step(); return; }
+            img.addEventListener("load", step);
+            img.addEventListener("error", step);
+          });
+          setTimeout(function () { if (!settled) { settled = true; finish(); } }, 7000);
+        });
+      };
+      document.body.appendChild(iframe);
+      watchdog = setTimeout(finish, 10000);
+      const doc = iframe.contentDocument;
+      doc.open();
+      doc.write(printableDoc(html, title));
+      doc.close();
+    });
+  }
+
+  function buildImagePdf(jpegBlob, imgW, imgH) {
+    return jpegBlob.arrayBuffer().then(function (buf) {
+      const encoder = new TextEncoder();
+      const chunks = [];
+      const offsets = [];
+      let offset = 0;
+      function push(data) {
+        if (typeof data === "string") data = encoder.encode(data);
+        chunks.push(data);
+        offset += data.length;
+      }
+      function objStart(n) { offsets[n] = offset; push(n + " 0 obj\n"); }
+      function objEnd() { push("\nendobj\n"); }
+
+      push("%PDF-1.4\n");
+      objStart(1); push("<< /Type /Catalog /Pages 2 0 R >>"); objEnd();
+      objStart(2); push("<< /Type /Pages /Kids [3 0 R] /Count 1 >>"); objEnd();
+      objStart(3);
+      push("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>");
+      objEnd();
+      const content = "q 595.28 0 0 841.89 0 0 cm /Im0 Do Q";
+      objStart(4);
+      push("<< /Length " + content.length + " >>\nstream\n" + content + "\nendstream");
+      objEnd();
+      const imageBytes = new Uint8Array(buf);
+      objStart(5);
+      push("<< /Type /XObject /Subtype /Image /Width " + imgW + " /Height " + imgH +
+        " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + imageBytes.length + " >>\nstream\n");
+      push(imageBytes);
+      push("\nendstream");
+      objEnd();
+
+      const xrefOffset = offset;
+      push("xref\n0 6\n");
+      push("0000000000 65535 f \n");
+      for (let n = 1; n <= 5; n++) push(String(offsets[n] || 0).padStart(10, "0") + " 00000 n \n");
+      push("trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n" + xrefOffset + "\n%%EOF\n");
+      return new Blob(chunks, {type: "application/pdf"});
+    });
+  }
+
+  function setMsg(id, text, isError) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = text;
+    el.style.color = isError ? "#d9534f" : "#8A9A7B";
+  }
+
+  async function downloadPdf(which, filename, msgId) {
+    if (typeof html2canvas === "undefined") {
+      setMsg(msgId, "Library PDF belum termuat. Gunakan tombol Print lalu pilih \"Save as PDF\".", true);
+      return;
+    }
+    setMsg(msgId, "Menyiapkan PDF...", false);
+    let mounted = null;
+    try {
+      mounted = await mountHiddenPage(which, filename.replace(/\.pdf$/i, ""));
+      const page = mounted.doc.querySelector(".pp-page");
+      if (!page) throw new Error("Halaman tidak siap.");
+      const canvas = await html2canvas(page, {
+        scale: 2.5,
+        useCORS: true,
+        backgroundColor: "#FDFCF9",
+        logging: false,
+        width: 794,
+        height: 1123,
+        windowWidth: 794,
+        windowHeight: 1123
+      });
+      const jpeg = await new Promise(function (resolve, reject) {
+        canvas.toBlob(function (blob) {
+          blob ? resolve(blob) : reject(new Error("Gagal membuat gambar."));
+        }, "image/jpeg", 0.95);
+      });
+      const pdf = await buildImagePdf(jpeg, canvas.width, canvas.height);
+      const url = URL.createObjectURL(pdf);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 20000);
+      setMsg(msgId, "PDF siap diunduh: " + filename, false);
+    } catch (e) {
+      console.error(e);
+      setMsg(msgId, "Gagal membuat PDF: " + (e.message || e) + ". Gunakan tombol Print lalu pilih \"Save as PDF\".", true);
+    } finally {
+      if (mounted && mounted.iframe) mounted.iframe.remove();
+    }
+  }
+
+  function printPage(which, title) {
+    const html = getPageHtml(which);
+    if (!html) return;
+    const win = window.open("", "_blank");
+    if (!win) { alert("Popup diblokir. Izinkan pop-up untuk mencetak."); return; }
+    win.document.open();
+    win.document.write(printableDoc(html, title));
+    win.document.close();
+    let waited = 0;
+    let started = false;
+    const timer = setInterval(function () {
+      if (win.closed) { clearInterval(timer); return; }
+      let ready = true;
+      try {
+        const imgs = Array.from(win.document.images || []);
+        ready = imgs.every(function (img) { return img.complete && img.naturalWidth > 0; });
+        if (win.document.fonts && win.document.fonts.status && win.document.fonts.status !== "loaded") ready = false;
+      } catch (e) {}
+      if ((ready && waited >= 600) || waited >= 9000) {
+        if (started) return;
+        started = true;
+        clearInterval(timer);
+        try { win.focus(); win.print(); } catch (e) { console.warn(e); }
+      }
+      waited += 200;
+    }, 200);
+  }
+
+  window.downloadPanduanPdf = function () { return downloadPdf("panduan", "panduan-doorprize-photobooth.pdf", "panduanMsg"); };
+  window.downloadPapanPdf = function () { return downloadPdf("papan", "papan-arah-venue.pdf", "papanMsg"); };
+  window.printPanduan = function () { printPage("panduan", "Panduan Doorprize Photobooth — Irsyaad & Refalina"); };
+  window.printPapan = function () { printPage("papan", "Papan Arah — Irsyaad & Refalina"); };
+
+  window.renderPanduan();
+  window.renderPapan();
+  setTimeout(fitAll, 0);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitAll).catch(function () {});
+  window.addEventListener("resize", fitAll);
+
+  const adminSection = document.getElementById("adminSection");
+  if (adminSection && window.MutationObserver) {
+    new MutationObserver(function () { setTimeout(fitAll, 0); })
+      .observe(adminSection, {attributes: true, attributeFilter: ["class", "style"]});
+  }
+  window.addEventListener("load", fitAll);
+})();
 </script>
 </body>
 </html>
