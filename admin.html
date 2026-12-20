@@ -1681,10 +1681,11 @@ Kami sangat berharap bisa bertemu dan merayakannya bersama teman-teman sekalian.
     const landscape = /class="[^"]*pp-landscape/.test(pageHtml);
     const pageRule = landscape ? "size:A4 landscape" : "size:A4 portrait";
     const bodySize = landscape ? "width:297mm;height:210mm;" : "width:210mm;height:297mm;";
+    const pageSize = landscape ? "width:297mm;height:210mm;" : "width:210mm;height:297mm;";
     return "<!DOCTYPE html><html><head><meta charset=\"UTF-8\"><title>" + esc(title) + "</title>" +
       "<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">" +
       "<link href=\"https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;0,700;1,400&family=Great+Vibes&family=Montserrat:wght@300;400;500;600&display=swap\" rel=\"stylesheet\">" +
-      "<style>" + css + "\nhtml,body{margin:0;padding:0;background:#FDFCF9;} @page{" + pageRule + ";margin:0;} .pp-page{box-shadow:none !important;} @media print{html,body{" + bodySize + "}.pp-page{margin:0;}}" +
+      "<style>" + css + "\nhtml,body{margin:0;padding:0;background:#FDFCF9;} @page{" + pageRule + ";margin:0;} .pp-page{box-shadow:none !important;} @media print{html,body{" + bodySize + "}.pp-page{margin:0;" + pageSize + "}}" +
       "</style></head><body>" + pageHtml + "</body></html>";
   }
 
@@ -1793,48 +1794,9 @@ Kami sangat berharap bisa bertemu dan merayakannya bersama teman-teman sekalian.
     el.style.color = isError ? "#d9534f" : "#8A9A7B";
   }
 
-  async function downloadPdf(which, filename, msgId) {
-    if (typeof html2canvas === "undefined") {
-      setMsg(msgId, "Library PDF belum termuat. Gunakan tombol Print lalu pilih \"Save as PDF\".", true);
-      return;
-    }
-    setMsg(msgId, "Menyiapkan PDF...", false);
-    let mounted = null;
-    try {
-      mounted = await mountHiddenPage(which, filename.replace(/\.pdf$/i, ""));
-      const page = mounted.doc.querySelector(".pp-page");
-      if (!page) throw new Error("Halaman tidak siap.");
-      const canvas = await html2canvas(page, {
-        scale: 2.5,
-        useCORS: true,
-        backgroundColor: "#FDFCF9",
-        logging: false,
-        width: mounted.w,
-        height: mounted.h,
-        windowWidth: mounted.w,
-        windowHeight: mounted.h
-      });
-      const jpeg = await new Promise(function (resolve, reject) {
-        canvas.toBlob(function (blob) {
-          blob ? resolve(blob) : reject(new Error("Gagal membuat gambar."));
-        }, "image/jpeg", 0.95);
-      });
-      const pdf = await buildImagePdf(jpeg, canvas.width, canvas.height, mounted.landscape);
-      const url = URL.createObjectURL(pdf);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(function () { URL.revokeObjectURL(url); }, 20000);
-      setMsg(msgId, "PDF siap diunduh: " + filename, false);
-    } catch (e) {
-      console.error(e);
-      setMsg(msgId, "Gagal membuat PDF: " + (e.message || e) + ". Gunakan tombol Print lalu pilih \"Save as PDF\".", true);
-    } finally {
-      if (mounted && mounted.iframe) mounted.iframe.remove();
-    }
+  function downloadPdf(which, filename, msgId) {
+    setMsg(msgId, "Membuka dialog cetak — pilih \"Simpan sebagai PDF\" agar hasil sama persis dengan preview.", false);
+    printPage(which, filename.replace(/\.pdf$/i, ""));
   }
 
   function printPage(which, title) {
