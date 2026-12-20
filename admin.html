@@ -6,7 +6,7 @@
 <title>Admin — Irsyaad & Refalina</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;600&family=Montserrat:wght@300;400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;600;700&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -135,7 +135,8 @@
 
   .pp-steps { list-style: none; width: 100%; max-width: 650px; margin: 22px 0 0; padding: 0; text-align: left; display: flex; flex-direction: column; gap: 12px; }
   .pp-step { display: flex; align-items: flex-start; gap: 14px; }
-  .pp-num { flex: 0 0 32px; width: 32px; height: 32px; border-radius: 50%; border: 1px solid #C9A45C; background: #FFFFFF; color: #9E7A3E; font-family: 'Cormorant Garamond', serif; font-size: 19px; font-weight: 700; line-height: 30px; text-align: center; }
+  .pp-num { flex: 0 0 32px; width: 32px; height: 32px; display: block; }
+  .pp-num svg { width: 32px; height: 32px; display: block; }
   .pp-step-body { font-size: 13px; line-height: 1.62; color: #4A463F; padding-top: 4px; }
   .pp-step-body b { color: #7A5E30; font-weight: 600; }
   .pp-step-body .pp-link { color: #7A5E30; font-weight: 600; word-break: break-all; }
@@ -1559,7 +1560,11 @@ Kami sangat berharap bisa bertemu dan merayakannya bersama teman-teman sekalian.
   }
 
   function step(n, body) {
-    return '<li class="pp-step"><span class="pp-num">' + n + '</span><div class="pp-step-body">' + body + "</div></li>";
+    const num = '<svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">' +
+      '<circle cx="16" cy="16" r="15.5" fill="#FFFFFF" stroke="#C9A45C" stroke-width="1"/>' +
+      '<text x="16" y="16" text-anchor="middle" dominant-baseline="central" font-family="Georgia, \'Times New Roman\', Times, serif" font-size="19" font-weight="700" fill="#9E7A3E">' + n + '</text>' +
+      "</svg>";
+    return '<li class="pp-step"><span class="pp-num">' + num + '</span><div class="pp-step-body">' + body + "</div></li>";
   }
 
   function panduanHtml() {
