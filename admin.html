@@ -167,6 +167,22 @@
   .pp-info { margin-top: 10px; font-size: 12px; line-height: 1.75; color: #8A857D; max-width: 520px; }
   .pp-time { font-family: 'Montserrat', sans-serif; font-size: 13.5px; font-weight: 600; letter-spacing: 3px; color: #9E7A3E; margin-top: 8px; }
   .pp-papan .pp-footer { margin-top: 0; }
+
+  /* Check-in QR — A4 portrait */
+  .pp-checkin .pp-content { padding: 8px 16px 4px; }
+  .pp-checkin .pp-title { font-size: 46px; letter-spacing: 2px; margin-top: 16px; }
+  .pp-checkin-lead { font-family: 'Montserrat', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: 3px; text-transform: uppercase; color: #7A5E30; margin-top: 8px; }
+  .pp-checkin-qr-card { margin-top: 24px; width: 100%; max-width: 570px; background: #2E2C29; border: 2px solid #C9A45C; border-radius: 16px; padding: 28px 32px 24px; display: flex; flex-direction: column; align-items: center; box-shadow: 0 10px 28px rgba(46,44,41,0.16); }
+  .pp-checkin-qr-frame { background: #FFFFFF; padding: 16px; border: 4px solid #C9A45C; border-radius: 10px; }
+  .pp-checkin-qr-frame img { width: 368px; height: 368px; display: block; }
+  .pp-checkin-scan { font-family: 'Cormorant Garamond', serif; font-size: 34px; font-weight: 700; letter-spacing: 4px; text-transform: uppercase; color: #FFFFFF; line-height: 1.1; margin-top: 18px; }
+  .pp-checkin-scan-sub { font-family: 'Montserrat', sans-serif; font-size: 11px; font-weight: 500; letter-spacing: 2.5px; text-transform: uppercase; color: #E9DCC0; margin-top: 6px; }
+  .pp-checkin-note { margin-top: 20px; width: 100%; max-width: 570px; background: #FFFFFF; border: 1.5px solid #C9A45C; border-left: 8px solid #9E7A3E; border-radius: 8px; padding: 16px 22px; text-align: left; }
+  .pp-checkin-note-title { font-family: 'Montserrat', sans-serif; font-size: 15px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: #2E2C29; }
+  .pp-checkin-note-text { font-family: 'Montserrat', sans-serif; font-size: 12.5px; font-weight: 500; line-height: 1.65; color: #4A463F; margin-top: 5px; }
+  .pp-checkin-note-text b { color: #7A5E30; font-weight: 700; }
+  .pp-checkin-url { margin-top: 12px; font-family: 'Montserrat', sans-serif; font-size: 9.5px; font-weight: 500; letter-spacing: 0.8px; color: #8A857D; word-break: break-all; }
+  .pp-checkin .pp-footer { margin-top: auto; padding-top: 12px; }
 </style>
 </head>
 <body>
@@ -299,27 +315,23 @@
     </div>
   </div>
 
-  <!-- QR CHECK-IN -->
-  <div id="qrPrint" style="margin-bottom: 25px; background: #fff; padding: 30px 20px; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.03); border: 1px solid #eee; text-align:center;">
-    <strong style="display:block; margin-bottom:20px; font-family: var(--font-serif); font-size: 1.4rem; color: var(--gold-dark);">Check-in QR — Irsyaad &amp; Refalina</strong>
-    <img id="adminQr" alt="QR Check-in" style="width:260px; height:260px; margin:0 auto 15px; display:block; border:6px solid var(--bg-cream); border-radius:8px;">
-    <p style="font-size:0.75rem; color:#888; margin-bottom:6px; font-weight:300;">Pindai QR ini di pintu masuk untuk registrasi tamu</p>
-    <button onclick="window.print()" class="btn-primary" style="width:auto; margin:0; padding:14px 40px;">Print QR</button>
+  <!-- QR CHECK-IN (PRINTABLE) -->
+  <div id="checkinCard" style="margin-bottom: 25px; background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.03); border: 1px solid #eee;">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap;">
+      <div style="max-width:620px;">
+        <h3 class="admin-title" style="font-size:1.5rem; margin-bottom:5px;">Check-In QR (Printable)</h3>
+        <p style="font-size:0.8rem; color:#888; margin:0; line-height:1.5;">Poster A4 siap cetak dengan desain senada undangan. QR besar dengan kontras tinggi untuk registrasi tamu di pintu masuk.</p>
+      </div>
+      <div class="pp-admin-actions" style="margin-top:0;">
+        <button class="btn-primary" onclick="downloadCheckinPdf()" style="width:auto; margin:0; padding:11px 18px; font-size:0.72rem;">Download PDF</button>
+        <button class="btn-outline" onclick="printCheckin()" style="width:auto; margin:0; padding:11px 18px; font-size:0.72rem; color:var(--gold-dark); border-color:var(--gold-dark);">Print</button>
+      </div>
+    </div>
+    <p id="checkinMsg" class="pp-msg"></p>
+    <div class="print-preview-wrap">
+      <div class="print-preview-scaler" id="checkinPreview"></div>
+    </div>
   </div>
-  <style>
-    @media print {
-      body * { visibility: hidden; }
-      #qrPrint, #qrPrint * { visibility: visible; }
-      #qrPrint { position: absolute; inset: 0; margin: 0; border: none; box-shadow: none; }
-    }
-  </style>
-  <script>
-    (function () {
-      const checkinUrl = location.origin + location.pathname.replace("admin.html", "") + "checkin.html";
-      document.getElementById("adminQr").src =
-        "https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=" + encodeURIComponent(checkinUrl);
-    })();
-  </script>
 
   <!-- GAME CARI QR BERHADIAH -->
   <div id="gameAdminCard" style="margin-bottom: 25px; background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.03); border: 1px solid #eee;">
@@ -1533,6 +1545,8 @@ Kami sangat berharap bisa bertemu dan merayakannya bersama teman-teman sekalian.
   /* ===== PANDUAN & PAPAN ARAH — PRINTABLE / PDF ===== */
   const PHOTOBOOTH_URL = new URL("photobooth.html", location.href).href;
   const QR_SRC = "https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=" + encodeURIComponent(PHOTOBOOTH_URL);
+  const CHECKIN_URL = new URL("checkin.html", location.href).href;
+  const CHECKIN_QR_SRC = "https://api.qrserver.com/v1/create-qr-code/?size=800x800&margin=10&ecc=M&data=" + encodeURIComponent(CHECKIN_URL);
 
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -1634,9 +1648,33 @@ Kami sangat berharap bisa bertemu dan merayakannya bersama teman-teman sekalian.
     "</div>";
   }
 
+  function checkinHtml() {
+    return '<div class="pp-page pp-checkin">' + pageFrame() +
+      '<div class="pp-content">' +
+        headerBlock() +
+        '<h1 class="pp-title">Check-In Tamu</h1>' +
+        '<p class="pp-checkin-lead">Pindai QR untuk registrasi kehadiran</p>' +
+        '<div class="pp-checkin-qr-card">' +
+          '<div class="pp-checkin-qr-frame">' +
+            '<img src="' + CHECKIN_QR_SRC + '" alt="QR Check-in Tamu" crossorigin="anonymous">' +
+          "</div>" +
+          '<div class="pp-checkin-scan">Scan QR Code</div>' +
+          '<div class="pp-checkin-scan-sub">Check-in di pintu masuk</div>' +
+        "</div>" +
+        '<div class="pp-checkin-note">' +
+          '<div class="pp-checkin-note-title">Selamat Datang</div>' +
+          '<div class="pp-checkin-note-text">Silakan <b>pindai QR code</b> di atas dengan kamera ponsel, lalu isi <b>nama</b>, <b>jumlah tamu</b>, dan <b>doa</b> untuk menyelesaikan registrasi.</div>' +
+          '<div class="pp-checkin-url">' + esc(CHECKIN_URL) + "</div>" +
+        "</div>" +
+        '<div class="pp-footer">Irsyaad &amp; Refalina — 24 Desember 2026</div>' +
+      "</div>" +
+    "</div>";
+  }
+
   const previews = {
     panduan: document.getElementById("panduanPreview"),
-    papan: document.getElementById("papanPreview")
+    papan: document.getElementById("papanPreview"),
+    checkin: document.getElementById("checkinPreview")
   };
 
   function fitOne(wrap) {
@@ -1668,6 +1706,12 @@ Kami sangat berharap bisa bertemu dan merayakannya bersama teman-teman sekalian.
     if (!previews.papan) return;
     previews.papan.innerHTML = papanHtml();
     fitOne(previews.papan.parentElement);
+  };
+
+  window.renderCheckin = function () {
+    if (!previews.checkin) return;
+    previews.checkin.innerHTML = checkinHtml();
+    fitOne(previews.checkin.parentElement);
   };
 
   function getPageHtml(which) {
@@ -1829,11 +1873,14 @@ Kami sangat berharap bisa bertemu dan merayakannya bersama teman-teman sekalian.
 
   window.downloadPanduanPdf = function () { return downloadPdf("panduan", "panduan-doorprize-photobooth.pdf", "panduanMsg"); };
   window.downloadPapanPdf = function () { return downloadPdf("papan", "papan-arah-venue.pdf", "papanMsg"); };
+  window.downloadCheckinPdf = function () { return downloadPdf("checkin", "checkin-qr-tamu.pdf", "checkinMsg"); };
   window.printPanduan = function () { printPage("panduan", "Panduan Doorprize Photobooth — Irsyaad & Refalina"); };
   window.printPapan = function () { printPage("papan", "Papan Arah — Irsyaad & Refalina"); };
+  window.printCheckin = function () { printPage("checkin", "Check-In Tamu — Irsyaad & Refalina"); };
 
   window.renderPanduan();
   window.renderPapan();
+  window.renderCheckin();
   setTimeout(fitAll, 0);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitAll).catch(function () {});
   window.addEventListener("resize", fitAll);
