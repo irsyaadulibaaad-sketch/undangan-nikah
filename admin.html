@@ -967,6 +967,7 @@
     adminGalleryLastSignature = albumSignature(data);
     adminGalleryHasPrintedColumn = !data.length || Object.prototype.hasOwnProperty.call(data[0], "is_printed");
     const localPrinted = getLocalPrintedSet();
+    const selectedBefore = new Set(Array.from(document.querySelectorAll(".chk-gallery:checked")).map(cb => String(cb.value)));
     const cats = { "bersama_pengantin": document.getElementById("adminGal1"), "momen_seru": document.getElementById("adminGal2"), "pengantin": document.getElementById("adminGal3") };
     Object.values(cats).forEach(el => el.innerHTML = "");
     
@@ -980,7 +981,7 @@
       div.style.cssText = `display:flex; align-items:center; gap:10px; background:${isPrinted ? "#F1F7EC" : "var(--bg-cream)"}; padding:8px; border-radius:6px; margin-bottom:8px; border: ${rowBorder};`;
       
       div.innerHTML = `
-        <input type="checkbox" class="chk chk-gallery" value="${item.id}" data-url="${item.image_url}" onchange="updateBulkBarGallery()">
+        <input type="checkbox" class="chk chk-gallery" value="${item.id}" data-url="${item.image_url}" ${selectedBefore.has(String(item.id)) ? "checked" : ""} onchange="onGalleryCheckChange()">
         <img src="${item.image_url}" class="admin-gal-img" onclick="openAdminLightbox('${item.image_url}')" style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px;">
         <div style="flex: 1;">
           <div style="font-size: 12px; font-weight: 600; margin-bottom:4px;">${item.nama}</div>
@@ -1000,6 +1001,10 @@
       el.appendChild(div);
     });
     Object.keys(cats).forEach(k => { if (cats[k].innerHTML === "") cats[k].innerHTML = '<p style="font-size:12px; color:#999;">Belum ada.</p>'; });
+    updateBulkBarGallery();
+    const selectedAfter = new Set(Array.from(document.querySelectorAll(".chk-gallery:checked")).map(cb => String(cb.value)));
+    const selectionChanged = selectedBefore.size !== selectedAfter.size || Array.from(selectedBefore).some(id => !selectedAfter.has(id));
+    if (selectionChanged) schedulePrintSelectedRefresh(0);
   }
 
   let adminGalleryRealtimeChannel = null;
@@ -1102,6 +1107,11 @@
     bar.style.display = selected.length > 0 ? "flex" : "none";
   }
 
+  window.onGalleryCheckChange = function () {
+    updateBulkBarGallery();
+    schedulePrintSelectedRefresh(250);
+  };
+
   async function deleteSelectedGallery() {
     const selected = document.querySelectorAll(".chk-gallery:checked");
     if (selected.length === 0 || !confirm(`Hapus ${selected.length} foto terpilih? (Tindakan ini permanen)`)) return;
@@ -1171,8 +1181,11 @@
     });
   }
 
+  const PRINT_DIM_CACHE = new Map();
+
   async function getPrintImageDimensions(url) {
     const clean = String(url || "").split("#")[0];
+    if (PRINT_DIM_CACHE.has(clean)) return PRINT_DIM_CACHE.get(clean);
     try {
       const res = await fetch(clean, { cache: "force-cache" });
       if (res.ok && res.body && res.body.getReader) {
@@ -1183,14 +1196,20 @@
         if (buf && buf.length >= 24 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4E && buf[3] === 0x47) {
           const width = ((buf[16] << 24) | (buf[17] << 16) | (buf[18] << 8) | buf[19]) >>> 0;
           const height = ((buf[20] << 24) | (buf[21] << 16) | (buf[22] << 8) | buf[23]) >>> 0;
-          if (width > 0 && height > 0) return { width, height };
+          if (width > 0 && height > 0) {
+            const dim = { width, height };
+            PRINT_DIM_CACHE.set(clean, dim);
+            return dim;
+          }
         }
       }
     } catch (e) {
       console.warn("Gagal membaca dimensi via fetch:", e);
     }
     const img = await loadPrintImage(clean);
-    return { width: img.naturalWidth, height: img.naturalHeight };
+    const dim = { width: img.naturalWidth, height: img.naturalHeight };
+    if (dim.width > 0 && dim.height > 0) PRINT_DIM_CACHE.set(clean, dim);
+    return dim;
   }
 
   async function mapLimitPrint(items, limit, fn, onProgress) {
@@ -1344,8 +1363,18 @@
     printSetStatus(PRINT.photos.length + " foto • " + PRINT.pages.length + " halaman A4 • skala efektif " + effective + " mm/frame");
   }
 
+  let printSelectionRefreshTimer = null;
+  let printRefreshQueued = false;
+
+  function schedulePrintSelectedRefresh(delay) {
+    const selectedOnly = document.getElementById("printSelectedOnly");
+    if (!selectedOnly || !selectedOnly.checked) return;
+    clearTimeout(printSelectionRefreshTimer);
+    printSelectionRefreshTimer = setTimeout(function () { buildPrintLayout(); }, typeof delay === "number" ? delay : 250);
+  }
+
   window.buildPrintLayout = async function() {
-    if (PRINT.busy) return;
+    if (PRINT.busy) { printRefreshQueued = true; return; }
     printSetBusy(true);
     PRINT.exportPages = null;
     try {
@@ -1381,6 +1410,11 @@
       printSetStatus(e.message || "Gagal membuat layout.", true);
     } finally {
       printSetBusy(false);
+      if (printRefreshQueued) {
+        printRefreshQueued = false;
+        const selectedOnly = document.getElementById("printSelectedOnly");
+        if (selectedOnly && selectedOnly.checked) schedulePrintSelectedRefresh(0);
+      }
     }
   };
 
@@ -1397,7 +1431,13 @@
     }
   };
 
-  window.onPrintSelectedChange = function() {
+  window.onPrintSelectedChange = function () {
+    const selectedOnly = document.getElementById("printSelectedOnly");
+    if (selectedOnly && selectedOnly.checked) {
+      schedulePrintSelectedRefresh(0);
+      return;
+    }
+    clearTimeout(printSelectionRefreshTimer);
     if (PRINT.busy) return;
     buildPrintLayout();
   };
