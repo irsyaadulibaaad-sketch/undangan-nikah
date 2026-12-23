@@ -949,9 +949,22 @@
     try { localStorage.setItem(PRINTED_LS_KEY, JSON.stringify(Array.from(set))); } catch (e) {}
   }
 
-  async function loadAdminGallery() {
-    const { data, error } = await supabaseClient.from("gallery").select("*");
-    if (error) return;
+  function albumSignature(data) {
+    return (data || []).map(function (x) {
+      return [x.id, x.nama, x.kategori, x.image_url, x.is_winner ? 1 : 0, x.is_printed ? 1 : 0, x.audio_url || ""].join("|");
+    }).sort().join(";");
+  }
+
+  let adminGalleryLastSignature = "";
+
+  async function loadAdminGallery(prefetchedData) {
+    let data = prefetchedData;
+    if (!data) {
+      const res = await supabaseClient.from("gallery").select("*");
+      if (res.error) return;
+      data = res.data;
+    }
+    adminGalleryLastSignature = albumSignature(data);
     adminGalleryHasPrintedColumn = !data.length || Object.prototype.hasOwnProperty.call(data[0], "is_printed");
     const localPrinted = getLocalPrintedSet();
     const cats = { "bersama_pengantin": document.getElementById("adminGal1"), "momen_seru": document.getElementById("adminGal2"), "pengantin": document.getElementById("adminGal3") };
@@ -991,29 +1004,56 @@
 
   let adminGalleryRealtimeChannel = null;
   let adminGalleryRefreshTimer = null;
+  let adminGalleryPollTimer = null;
+  let adminGalleryPollBusy = false;
 
   function scheduleAdminGalleryRefresh() {
     clearTimeout(adminGalleryRefreshTimer);
-    adminGalleryRefreshTimer = setTimeout(loadAdminGallery, 250);
+    adminGalleryRefreshTimer = setTimeout(function () { loadAdminGallery(); }, 250);
+  }
+
+  async function pollAdminGalleryUpdates() {
+    if (adminGalleryPollBusy || document.hidden) return;
+    const section = document.getElementById("adminSection");
+    if (section && section.classList.contains("hidden")) return;
+    adminGalleryPollBusy = true;
+    try {
+      const res = await supabaseClient.from("gallery").select("*");
+      if (res.error || !res.data) return;
+      if (albumSignature(res.data) !== adminGalleryLastSignature) {
+        await loadAdminGallery(res.data);
+      }
+    } catch (e) {
+      console.warn("Polling galeri gagal:", e);
+    } finally {
+      adminGalleryPollBusy = false;
+    }
   }
 
   function initAdminGalleryRealtime() {
-    if (adminGalleryRealtimeChannel || typeof supabaseClient.channel !== "function") return;
-    const badge = document.getElementById("adminGalleryLive");
-    adminGalleryRealtimeChannel = supabaseClient.channel("admin-gallery-rt")
-      .on("postgres_changes", { event: "*", schema: "public", table: "gallery" }, scheduleAdminGalleryRefresh)
-      .subscribe(function (status) {
-        if (!badge) return;
-        if (status === "SUBSCRIBED") {
-          badge.textContent = "● Live";
-          badge.style.color = "#2E7D32";
-          badge.title = "Galeri diperbarui otomatis secara realtime";
-        } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
-          badge.textContent = "● Offline";
-          badge.style.color = "#c9302c";
-          badge.title = "Koneksi realtime terputus, refresh manual bila perlu";
-        }
+    if (typeof supabaseClient.channel === "function" && !adminGalleryRealtimeChannel) {
+      const badge = document.getElementById("adminGalleryLive");
+      adminGalleryRealtimeChannel = supabaseClient.channel("admin-gallery-rt")
+        .on("postgres_changes", { event: "*", schema: "public", table: "gallery" }, scheduleAdminGalleryRefresh)
+        .subscribe(function (status) {
+          if (!badge) return;
+          if (status === "SUBSCRIBED") {
+            badge.textContent = "● Live";
+            badge.style.color = "#2E7D32";
+            badge.title = "Galeri diperbarui otomatis secara realtime";
+          } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+            badge.textContent = "● Auto";
+            badge.style.color = "#9E7A3E";
+            badge.title = "Realtime terputus, galeri tetap dicek otomatis";
+          }
+        });
+    }
+    if (!adminGalleryPollTimer) {
+      adminGalleryPollTimer = setInterval(pollAdminGalleryUpdates, 2000);
+      document.addEventListener("visibilitychange", function () {
+        if (!document.hidden) pollAdminGalleryUpdates();
       });
+    }
   }
 
   async function setWinner(id) {
