@@ -401,8 +401,11 @@
 
   <!-- DOORPRIZE GALLERY ADMIN -->
   <div style="margin-bottom: 50px; background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.03); border: 1px solid #eee;">
-    <h3 class="admin-title" style="font-size: 1.5rem; margin-bottom: 5px;">Doorprize Winners</h3>
-    <p style="font-size: 0.8rem; color: #888; margin-bottom: 15px;">Maksimal 2 pemenang per kategori.</p>
+    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+      <h3 class="admin-title" style="font-size: 1.5rem; margin-bottom: 5px;">Doorprize Winners</h3>
+      <span id="adminGalleryLive" style="font-family:var(--font-sans); font-size:0.65rem; font-weight:600; letter-spacing:1px; text-transform:uppercase; color:#999;">● Menghubungkan...</span>
+    </div>
+    <p style="font-size: 0.8rem; color: #888; margin-bottom: 15px;">Maksimal 2 pemenang per kategori. Foto baru dari Photobooth muncul otomatis.</p>
     
     <!-- BULK BAR GALERI -->
     <div class="bulk-bar" id="bulkBarGallery" style="display:none;">
@@ -552,6 +555,7 @@
       document.getElementById("adminSection").classList.remove("hidden");
       loadAdminData();
       loadAdminGallery();
+      initAdminGalleryRealtime();
       loadSettings();
       loadGameStats();
       generateBC(); // Panggil fungsi generator saat login
@@ -931,24 +935,46 @@
     document.getElementById("adminLightbox").classList.remove("active");
   }
 
+  const PRINTED_LS_KEY = "admin_gallery_printed_ids";
+  let adminGalleryHasPrintedColumn = true;
+
+  function getLocalPrintedSet() {
+    try { return new Set(JSON.parse(localStorage.getItem(PRINTED_LS_KEY) || "[]").map(String)); }
+    catch (e) { return new Set(); }
+  }
+
+  function setLocalPrinted(id, checked) {
+    const set = getLocalPrintedSet();
+    if (checked) set.add(String(id)); else set.delete(String(id));
+    try { localStorage.setItem(PRINTED_LS_KEY, JSON.stringify(Array.from(set))); } catch (e) {}
+  }
+
   async function loadAdminGallery() {
     const { data, error } = await supabaseClient.from("gallery").select("*");
     if (error) return;
+    adminGalleryHasPrintedColumn = !data.length || Object.prototype.hasOwnProperty.call(data[0], "is_printed");
+    const localPrinted = getLocalPrintedSet();
     const cats = { "bersama_pengantin": document.getElementById("adminGal1"), "momen_seru": document.getElementById("adminGal2"), "pengantin": document.getElementById("adminGal3") };
     Object.values(cats).forEach(el => el.innerHTML = "");
     
     data.forEach(item => {
       const el = cats[item.kategori];
       if (!el) return;
+      const isPrinted = adminGalleryHasPrintedColumn ? item.is_printed === true : localPrinted.has(String(item.id));
       
       const div = document.createElement("div");
-      div.style.cssText = `display:flex; align-items:center; gap:10px; background:var(--bg-cream); padding:8px; border-radius:6px; margin-bottom:8px; border: ${item.is_winner ? "2px solid #FFD700" : "1px solid #ddd"};`;
+      const rowBorder = item.is_winner ? "2px solid #FFD700" : (isPrinted ? "1.5px solid #8A9A7B" : "1px solid #ddd");
+      div.style.cssText = `display:flex; align-items:center; gap:10px; background:${isPrinted ? "#F1F7EC" : "var(--bg-cream)"}; padding:8px; border-radius:6px; margin-bottom:8px; border: ${rowBorder};`;
       
       div.innerHTML = `
         <input type="checkbox" class="chk chk-gallery" value="${item.id}" data-url="${item.image_url}" onchange="updateBulkBarGallery()">
         <img src="${item.image_url}" class="admin-gal-img" onclick="openAdminLightbox('${item.image_url}')" style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px;">
         <div style="flex: 1;">
           <div style="font-size: 12px; font-weight: 600; margin-bottom:4px;">${item.nama}</div>
+          <label style="display:flex; align-items:center; gap:5px; font-family:var(--font-sans); font-size:9px; font-weight:600; letter-spacing:0.3px; color:${isPrinted ? "#4F6B3A" : "#888"}; cursor:pointer; margin-bottom:5px;" title="Tandai jika foto sudah dicetak">
+            <input type="checkbox" class="chk-printed" ${isPrinted ? "checked" : ""} onchange="togglePrinted('${item.id}', this.checked)" style="width:auto; margin:0; accent-color:#6B8E4E;">
+            ${isPrinted ? "Sudah diprint" : "Belum diprint"}
+          </label>
           <div style="display:flex; gap:5px;">
             ${item.is_winner 
               ? `<button class="btn-sm btn-del" onclick="cancelWinner('${item.id}')" style="padding:6px 10px; font-size:9px;">Batal</button>` 
@@ -963,6 +989,33 @@
     Object.keys(cats).forEach(k => { if (cats[k].innerHTML === "") cats[k].innerHTML = '<p style="font-size:12px; color:#999;">Belum ada.</p>'; });
   }
 
+  let adminGalleryRealtimeChannel = null;
+  let adminGalleryRefreshTimer = null;
+
+  function scheduleAdminGalleryRefresh() {
+    clearTimeout(adminGalleryRefreshTimer);
+    adminGalleryRefreshTimer = setTimeout(loadAdminGallery, 250);
+  }
+
+  function initAdminGalleryRealtime() {
+    if (adminGalleryRealtimeChannel || typeof supabaseClient.channel !== "function") return;
+    const badge = document.getElementById("adminGalleryLive");
+    adminGalleryRealtimeChannel = supabaseClient.channel("admin-gallery-rt")
+      .on("postgres_changes", { event: "*", schema: "public", table: "gallery" }, scheduleAdminGalleryRefresh)
+      .subscribe(function (status) {
+        if (!badge) return;
+        if (status === "SUBSCRIBED") {
+          badge.textContent = "● Live";
+          badge.style.color = "#2E7D32";
+          badge.title = "Galeri diperbarui otomatis secara realtime";
+        } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+          badge.textContent = "● Offline";
+          badge.style.color = "#c9302c";
+          badge.title = "Koneksi realtime terputus, refresh manual bila perlu";
+        }
+      });
+  }
+
   async function setWinner(id) {
     if (!confirm("Pilih foto ini sebagai pemenang? (Maksimal 2 per kategori)")) return;
     await supabaseClient.from("gallery").update({ is_winner: true }).eq("id", id);
@@ -972,6 +1025,22 @@
   async function cancelWinner(id) {
     if (!confirm("Batalkan status pemenang?")) return;
     await supabaseClient.from("gallery").update({ is_winner: false }).eq("id", id);
+    loadAdminGallery();
+  }
+
+  async function togglePrinted(id, checked) {
+    if (adminGalleryHasPrintedColumn) {
+      const { error } = await supabaseClient.from("gallery").update({ is_printed: !!checked }).eq("id", id);
+      if (!error) { loadAdminGallery(); return; }
+      if (error.code === "42703" || /is_printed/i.test(error.message || "")) {
+        adminGalleryHasPrintedColumn = false;
+      } else {
+        alert("Gagal menyimpan status print: " + error.message);
+        loadAdminGallery();
+        return;
+      }
+    }
+    setLocalPrinted(id, checked);
     loadAdminGallery();
   }
 
