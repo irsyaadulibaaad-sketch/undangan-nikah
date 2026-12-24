@@ -223,7 +223,7 @@
         <option value="pengantin">Foto Pengantin (Momen Terbaik)</option>
       </select>
 
-      <label>Pilih Foto (Maks 5MB)</label>
+      <label>Pilih Foto (Maks 15MB)</label>
       <input type="file" id="upFile" accept="image/*">
 
       <div id="upPhotoboothPreview" style="display:none; align-items:center; gap:12px; padding:12px; border:1px solid #e6dcc8; border-radius:8px; background:var(--bg-cream); margin-bottom:18px;">
@@ -1473,8 +1473,8 @@
     if (!file) {
       msg.style.color = "red"; msg.textContent = "Pilih foto terlebih dahulu."; return;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      msg.style.color = "red"; msg.textContent = "Ukuran foto maksimal 5MB!"; return;
+    if (file.size > 15 * 1024 * 1024) {
+      msg.style.color = "red"; msg.textContent = "Ukuran foto maksimal 15MB!"; return;
     }
 
     btn.disabled = true;
