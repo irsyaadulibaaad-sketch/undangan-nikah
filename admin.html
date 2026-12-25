@@ -404,6 +404,11 @@
     <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
       <h3 class="admin-title" style="font-size: 1.5rem; margin-bottom: 5px;">Doorprize Winners</h3>
       <span id="adminGalleryLive" style="font-family:var(--font-sans); font-size:0.65rem; font-weight:600; letter-spacing:1px; text-transform:uppercase; color:#999;">● Menghubungkan...</span>
+      <span id="adminVoiceCount" style="font-family:var(--font-sans); font-size:0.65rem; font-weight:700; letter-spacing:0.5px; text-transform:uppercase; color:#fff; background:#6B8E4E; border-radius:20px; padding:4px 10px;">Pesan suara: 0</span>
+      <label style="display:flex; align-items:center; gap:6px; font-family:var(--font-sans); font-size:0.7rem; font-weight:600; color:var(--gold-deep); cursor:pointer;">
+        <input type="checkbox" id="adminVoiceFilter" onchange="applyAdminVoiceFilter()" style="width:auto; margin:0; accent-color:#6B8E4E;">
+        Hanya pesan suara
+      </label>
     </div>
     <p style="font-size: 0.8rem; color: #888; margin-bottom: 15px;">Maksimal 2 pemenang per kategori. Foto baru dari Photobooth muncul otomatis.</p>
     
@@ -531,6 +536,7 @@
 <div class="lightbox" id="adminLightbox">
   <button class="lightbox-close" onclick="closeAdminLightbox()">&times;</button>
   <img src="" alt="Full Screen" class="lightbox-img" id="adminLightboxImg">
+  <audio id="adminLightboxAudio" controls preload="none" style="display:none; width:min(420px, 90vw); margin-top:14px;"></audio>
 </div>
 
 <script src="supabase.js"></script>
@@ -927,13 +933,55 @@
   }
 
   // --- Lightbox & Galeri ---
-  window.openAdminLightbox = function(url) {
-    document.getElementById("adminLightboxImg").src = url;
+  window.openAdminLightbox = function(url, audioUrl, autoplay) {
+    const img = document.getElementById("adminLightboxImg");
+    const au = document.getElementById("adminLightboxAudio");
+    if (au) {
+      au.pause();
+      au.currentTime = 0;
+      if (audioUrl) {
+        au.src = audioUrl;
+        au.style.display = "block";
+        if (autoplay) au.play().catch(function () {});
+      } else {
+        au.removeAttribute("src");
+        au.style.display = "none";
+      }
+    }
+    img.src = url;
     document.getElementById("adminLightbox").classList.add("active");
   }
   window.closeAdminLightbox = function() {
+    const au = document.getElementById("adminLightboxAudio");
+    if (au) { au.pause(); au.currentTime = 0; au.removeAttribute("src"); au.style.display = "none"; }
     document.getElementById("adminLightbox").classList.remove("active");
   }
+
+  function escAdminAttr(v) {
+    return String(v == null ? "" : v)
+      .replace(/&/g, "&amp;").replace(/"/g, "&quot;")
+      .replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function splitGalleryMedia(item) {
+    let imageUrl = String(item && item.image_url != null ? item.image_url : "");
+    let audioUrl = item && item.audio_url ? String(item.audio_url) : "";
+    const marker = imageUrl.indexOf("#voice=");
+    if (!audioUrl && marker !== -1) {
+      try { audioUrl = decodeURIComponent(imageUrl.slice(marker + 7)); } catch (e) { audioUrl = ""; }
+      imageUrl = imageUrl.slice(0, marker);
+    }
+    return { imageUrl: imageUrl, audioUrl: audioUrl.trim() };
+  }
+
+  function applyAdminVoiceFilter() {
+    const only = document.getElementById("adminVoiceFilter");
+    const active = !!(only && only.checked);
+    document.querySelectorAll(".gallery-admin-row").forEach(function (row) {
+      row.style.display = active && row.dataset.hasVoice !== "1" ? "none" : "flex";
+    });
+  }
+  window.applyAdminVoiceFilter = applyAdminVoiceFilter;
 
   const PRINTED_LS_KEY = "admin_gallery_printed_ids";
   let adminGalleryHasPrintedColumn = true;
@@ -970,37 +1018,50 @@
     const selectedBefore = new Set(Array.from(document.querySelectorAll(".chk-gallery:checked")).map(cb => String(cb.value)));
     const cats = { "bersama_pengantin": document.getElementById("adminGal1"), "momen_seru": document.getElementById("adminGal2"), "pengantin": document.getElementById("adminGal3") };
     Object.values(cats).forEach(el => el.innerHTML = "");
+    let voiceCount = 0;
     
     data.forEach(item => {
       const el = cats[item.kategori];
       if (!el) return;
       const isPrinted = adminGalleryHasPrintedColumn ? item.is_printed === true : localPrinted.has(String(item.id));
+      const media = splitGalleryMedia(item);
+      const hasVoice = !!media.audioUrl;
+      if (hasVoice) voiceCount++;
       
       const div = document.createElement("div");
+      div.className = "gallery-admin-row";
+      div.dataset.hasVoice = hasVoice ? "1" : "0";
       const rowBorder = item.is_winner ? "2px solid #FFD700" : (isPrinted ? "1.5px solid #8A9A7B" : "1px solid #ddd");
       div.style.cssText = `display:flex; align-items:center; gap:10px; background:${isPrinted ? "#F1F7EC" : "var(--bg-cream)"}; padding:8px; border-radius:6px; margin-bottom:8px; border: ${rowBorder};`;
       
       div.innerHTML = `
-        <input type="checkbox" class="chk chk-gallery" value="${item.id}" data-url="${item.image_url}" ${selectedBefore.has(String(item.id)) ? "checked" : ""} onchange="onGalleryCheckChange()">
-        <img src="${item.image_url}" class="admin-gal-img" onclick="openAdminLightbox('${item.image_url}')" style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px;">
+        <input type="checkbox" class="chk chk-gallery" value="${item.id}" data-url="${escAdminAttr(media.imageUrl)}" ${selectedBefore.has(String(item.id)) ? "checked" : ""} onchange="onGalleryCheckChange()">
+        <img src="${escAdminAttr(media.imageUrl)}" class="admin-gal-img" data-audio="${escAdminAttr(media.audioUrl)}" onclick="openAdminLightbox(this.src, this.dataset.audio || '', false)" style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px;">
         <div style="flex: 1;">
-          <div style="font-size: 12px; font-weight: 600; margin-bottom:4px;">${item.nama}</div>
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-size: 12px; font-weight: 600; margin-bottom:4px;">
+            <span>${escAdminAttr(item.nama)}</span>
+            ${hasVoice ? '<span style="font-family:var(--font-sans); font-size:8px; font-weight:700; letter-spacing:0.5px; text-transform:uppercase; background:#6B8E4E; color:#fff; border-radius:20px; padding:2px 7px;">Pesan Suara</span>' : ""}
+          </div>
           <label style="display:flex; align-items:center; gap:5px; font-family:var(--font-sans); font-size:9px; font-weight:600; letter-spacing:0.3px; color:${isPrinted ? "#4F6B3A" : "#888"}; cursor:pointer; margin-bottom:5px;" title="Tandai jika foto sudah dicetak">
             <input type="checkbox" class="chk-printed" ${isPrinted ? "checked" : ""} onchange="togglePrinted('${item.id}', this.checked)" style="width:auto; margin:0; accent-color:#6B8E4E;">
             ${isPrinted ? "Sudah diprint" : "Belum diprint"}
           </label>
-          <div style="display:flex; gap:5px;">
+          <div style="display:flex; gap:5px; flex-wrap:wrap;">
             ${item.is_winner 
               ? `<button class="btn-sm btn-del" onclick="cancelWinner('${item.id}')" style="padding:6px 10px; font-size:9px;">Batal</button>` 
               : `<button class="btn-sm btn-save" onclick="setWinner('${item.id}')" style="padding:6px 10px; font-size:9px;">Pilih</button>`
             }
-            <button class="btn-sm btn-del" onclick="deleteGalleryPhoto('${item.id}', '${item.image_url}')" style="padding:6px 10px; font-size:9px; background-color:#c9302c;">Hapus</button>
+            ${hasVoice ? `<button type="button" class="btn-sm" data-img="${escAdminAttr(media.imageUrl)}" data-audio="${escAdminAttr(media.audioUrl)}" onclick="openAdminLightbox(this.dataset.img, this.dataset.audio, true)" style="padding:6px 10px; font-size:9px; background-color:#6B8E4E; color:#fff; border:none; border-radius:4px; cursor:pointer; font-family:var(--font-sans); font-weight:700;">Putar Suara</button>` : ""}
+            <button class="btn-sm btn-del" onclick="deleteGalleryPhoto('${item.id}', '${escAdminAttr(media.imageUrl)}')" style="padding:6px 10px; font-size:9px; background-color:#c9302c;">Hapus</button>
           </div>
         </div>
       `;
       el.appendChild(div);
     });
     Object.keys(cats).forEach(k => { if (cats[k].innerHTML === "") cats[k].innerHTML = '<p style="font-size:12px; color:#999;">Belum ada.</p>'; });
+    const voiceCountEl = document.getElementById("adminVoiceCount");
+    if (voiceCountEl) voiceCountEl.textContent = "Pesan suara: " + voiceCount;
+    applyAdminVoiceFilter();
     updateBulkBarGallery();
     const selectedAfter = new Set(Array.from(document.querySelectorAll(".chk-gallery:checked")).map(cb => String(cb.value)));
     const selectionChanged = selectedBefore.size !== selectedAfter.size || Array.from(selectedBefore).some(id => !selectedAfter.has(id));
