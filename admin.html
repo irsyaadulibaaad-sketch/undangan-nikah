@@ -184,6 +184,24 @@
   .pp-checkin-note-text b { color: #7A5E30; font-weight: 700; }
   .pp-checkin-url { margin-top: 12px; font-family: 'Montserrat', sans-serif; font-size: 9.5px; font-weight: 500; letter-spacing: 0.8px; color: #8A857D; word-break: break-all; }
   .pp-checkin .pp-footer { margin-top: auto; padding-top: 12px; }
+
+  /* Kertas pemberitahuan nikah — 4 kartu per A4 portrait (2x2) */
+  .pp-pemberitahuan { padding: 40px 42px; }
+  .pp-pemberitahuan .pp-sheet { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(2, 1fr); gap: 22px 20px; width: 100%; height: 100%; }
+  .pp-notice { position: relative; background: #FFFFFF; border: 1.5px solid #C9A45C; border-radius: 6px; padding: 22px 18px 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; box-shadow: 0 4px 14px rgba(60,50,30,0.05); overflow: hidden; }
+  .pp-notice::after { content: ""; position: absolute; inset: 6px; border: 1px solid rgba(201,164,92,0.35); border-radius: 3px; pointer-events: none; }
+  .pp-notice-eyebrow { font-family: 'Montserrat', sans-serif; font-size: 9.5px; font-weight: 600; letter-spacing: 3.4px; text-transform: uppercase; color: #9E7A3E; }
+  .pp-notice-title { font-family: 'Cormorant Garamond', serif; font-size: 31px; font-weight: 600; letter-spacing: 1px; line-height: 1.1; color: #2E2C29; margin-top: 3px; }
+  .pp-notice-divider { display: flex; align-items: center; justify-content: center; gap: 9px; width: 140px; margin: 10px auto 8px; }
+  .pp-notice-divider i { display: block; flex: 1; height: 1px; background: #C9A45C; opacity: 0.55; }
+  .pp-notice-divider b { color: #C9A45C; font-size: 8px; font-weight: 400; line-height: 1; }
+  .pp-notice-name { font-family: 'Great Vibes', cursive; font-size: 31px; line-height: 1.05; color: #2E2C29; font-weight: 400; }
+  .pp-notice-parent { font-family: 'Montserrat', sans-serif; font-size: 10px; font-weight: 500; letter-spacing: 0.7px; color: #8A857D; margin-top: 2px; }
+  .pp-notice-amp { font-family: 'Great Vibes', cursive; font-size: 25px; line-height: 0.9; color: #9E7A3E; margin: 5px 0 2px; }
+  .pp-notice-body { font-family: 'Montserrat', sans-serif; font-size: 11.5px; line-height: 1.6; color: #4A463F; margin-top: 10px; max-width: 290px; }
+  .pp-notice-body b { color: #7A5E30; font-weight: 600; }
+  .pp-notice-closing { font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 17px; font-weight: 600; color: #7A5E30; margin-top: 9px; }
+  .pp-notice-footer { font-family: 'Montserrat', sans-serif; font-size: 8px; font-weight: 500; letter-spacing: 2.2px; text-transform: uppercase; color: #A39C90; margin-top: 11px; }
 </style>
 </head>
 <body>
@@ -331,6 +349,24 @@
     <p id="checkinMsg" class="pp-msg"></p>
     <div class="print-preview-wrap">
       <div class="print-preview-scaler" id="checkinPreview"></div>
+    </div>
+  </div>
+
+  <!-- KERTAS PEMBERITAHUAN NIKAH (PRINTABLE) -->
+  <div id="pemberitahuanCard" style="margin-bottom: 25px; background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.03); border: 1px solid #eee;">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap;">
+      <div style="max-width:620px;">
+        <h3 class="admin-title" style="font-size:1.5rem; margin-bottom:5px;">Kertas Pemberitahuan Nikah</h3>
+        <p style="font-size:0.8rem; color:#888; margin:0; line-height:1.5;">Kartu pemberitahuan untuk dibagikan bersama berkat makanan ke tetangga. 4 kartu per lembar A4 (2x2) siap potong, dengan desain senada undangan.</p>
+      </div>
+      <div class="pp-admin-actions" style="margin-top:0;">
+        <button class="btn-primary" onclick="downloadPemberitahuanPdf()" style="width:auto; margin:0; padding:11px 18px; font-size:0.72rem;">Download PDF</button>
+        <button class="btn-outline" onclick="printPemberitahuan()" style="width:auto; margin:0; padding:11px 18px; font-size:0.72rem; color:var(--gold-dark); border-color:var(--gold-dark);">Print</button>
+      </div>
+    </div>
+    <p id="pemberitahuanMsg" class="pp-msg"></p>
+    <div class="print-preview-wrap">
+      <div class="print-preview-scaler" id="pemberitahuanPreview"></div>
     </div>
   </div>
 
@@ -1890,10 +1926,34 @@ Kami sangat berharap bisa bertemu dan merayakannya bersama teman-teman sekalian.
     "</div>";
   }
 
+  function pemberitahuanCard() {
+    return '<div class="pp-notice">' +
+      '<div class="pp-notice-eyebrow">Pemberitahuan</div>' +
+      '<div class="pp-notice-title">Telah Menikah</div>' +
+      '<div class="pp-notice-divider"><i></i><b>◆</b><i></i></div>' +
+      '<div class="pp-notice-name">Irsyaadul Ibaad</div>' +
+      '<div class="pp-notice-parent">bin Agus Ratmono</div>' +
+      '<div class="pp-notice-amp">&amp;</div>' +
+      '<div class="pp-notice-name">Refalina Putri Nursiami</div>' +
+      '<div class="pp-notice-parent">binti Edi Suparman</div>' +
+      '<div class="pp-notice-body">pada tanggal <b>24 Desember 2026</b> di <b>Bandung</b>.</div>' +
+      '<div class="pp-notice-closing">Mohon Doa dan Restunya.</div>' +
+      '<div class="pp-notice-footer">Irsyaad &amp; Refalina — 24.12.2026</div>' +
+    "</div>";
+  }
+
+  function pemberitahuanHtml() {
+    const card = pemberitahuanCard();
+    return '<div class="pp-page pp-pemberitahuan">' + pageFrame() +
+      '<div class="pp-sheet">' + card + card + card + card + "</div>" +
+    "</div>";
+  }
+
   const previews = {
     panduan: document.getElementById("panduanPreview"),
     papan: document.getElementById("papanPreview"),
-    checkin: document.getElementById("checkinPreview")
+    checkin: document.getElementById("checkinPreview"),
+    pemberitahuan: document.getElementById("pemberitahuanPreview")
   };
 
   function fitOne(wrap) {
@@ -1931,6 +1991,12 @@ Kami sangat berharap bisa bertemu dan merayakannya bersama teman-teman sekalian.
     if (!previews.checkin) return;
     previews.checkin.innerHTML = checkinHtml();
     fitOne(previews.checkin.parentElement);
+  };
+
+  window.renderPemberitahuan = function () {
+    if (!previews.pemberitahuan) return;
+    previews.pemberitahuan.innerHTML = pemberitahuanHtml();
+    fitOne(previews.pemberitahuan.parentElement);
   };
 
   function getPageHtml(which) {
@@ -2093,13 +2159,16 @@ Kami sangat berharap bisa bertemu dan merayakannya bersama teman-teman sekalian.
   window.downloadPanduanPdf = function () { return downloadPdf("panduan", "panduan-doorprize-photobooth.pdf", "panduanMsg"); };
   window.downloadPapanPdf = function () { return downloadPdf("papan", "papan-arah-venue.pdf", "papanMsg"); };
   window.downloadCheckinPdf = function () { return downloadPdf("checkin", "checkin-qr-tamu.pdf", "checkinMsg"); };
+  window.downloadPemberitahuanPdf = function () { return downloadPdf("pemberitahuan", "kertas-pemberitahuan-nikah.pdf", "pemberitahuanMsg"); };
   window.printPanduan = function () { printPage("panduan", "Panduan Doorprize Photobooth — Irsyaad & Refalina"); };
   window.printPapan = function () { printPage("papan", "Papan Arah — Irsyaad & Refalina"); };
   window.printCheckin = function () { printPage("checkin", "Check-In Tamu — Irsyaad & Refalina"); };
+  window.printPemberitahuan = function () { printPage("pemberitahuan", "Kertas Pemberitahuan Nikah — Irsyaad & Refalina"); };
 
   window.renderPanduan();
   window.renderPapan();
   window.renderCheckin();
+  window.renderPemberitahuan();
   setTimeout(fitAll, 0);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitAll).catch(function () {});
   window.addEventListener("resize", fitAll);
